@@ -17,7 +17,7 @@ with sync_playwright() as pw:
    p.touchscreen.tap(*pos)
    ev('V2.step('+str(steps)+')')
   layout=ev('V2.layout()')
-  tap(152,layout['CH']-48-5.5*min(60,(layout['CH']-280)/9) if layout['PORT'] else 179,1,True)
+  p.locator('[data-id=town]').tap();ev('V2.step()')
   assert ev('V2.scene===S.village')
   tap(300,215,36)
   assert ev('V2.scene===S.lodge&&S.lodge.tab===0')

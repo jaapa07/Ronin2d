@@ -30,6 +30,7 @@ for (const [k, src] of Object.entries(SRCS)) {
 }
 const isReady = () => loaded >= NIMG;
 function onLoaded() {
+  menuArt();home.hidden=scene!==titleScene;
   ATL = [IMG.atlas, IMG.atlas2, IMG.atlas3];
   poses=RoninPoses(HEROES,ATL,META);
   whites = ATL.map((a) => {
@@ -2043,12 +2044,12 @@ function chip(x,y,w,h,label,selected=false,size=11){
 }
 const panels=['Talentos','Equipamento','Missões','Conquistas'];
 const lodge={
- open(tab){this.tab=tab;this.i=0;this.d=teamDefs()[0];this.t=0;this.msg='';setScene(this);},
+ open(tab){this.origin=scene===titleScene?titleScene:village;this.tab=tab;this.i=0;this.d=teamDefs()[0];this.t=0;this.msg='';setScene(this);},
  select(tab){this.tab=(tab+4)%4;this.i=0;this.msg='';},
  update(){
    this.t++;
    const [x,y]=KP.tap||[-1,-1],a=this.tab;
-   if(KP.pause||(x>=0&&x<90&&y>=0&&y<43))return setScene(village);
+   if(KP.pause||(x>=0&&x<90&&y>=0&&y<43))return setScene(this.origin);
    if(y>=5&&y<41&&x>=91&&x<627)return this.select(Math.floor((x-91)/134));
    if(KP.sp||KP.ult)return this.select(a+(KP.sp?-1:1));
    if(a<2&&(KP.tag||(y>=64&&y<217&&x>=0&&x<185))){
@@ -2071,7 +2072,7 @@ const lodge={
  draw(){
    const a=this.tab,i=this.i,d=this.d;
    drawBackdrop(this.t*.2,null,'pano_lake');ctx.fillStyle='#09091beb';ctx.fillRect(0,0,W,H);
-   chip(8,8,76,29,'‹ Vila');panels.forEach((l,j)=>chip(91+134*j,8,129,29,l,j===a));
+   chip(8,8,76,29,this.origin===titleScene?'‹ Menu':'‹ Vila');panels.forEach((l,j)=>chip(91+134*j,8,129,29,l,j===a));
    text(save.gold+' ouro',612,57,12,'#ffdb8e',null,'right');
    if(a<2){
      text(d.nome+' · Nv. '+progress(d).lv,94,64,13,'#ffdb8e',null);
@@ -2487,98 +2488,154 @@ const evolutionScene={
   }
 };
 
-function titleLayout(){
-  const unit=PORT?Math.min(60,(CH-280)/9):26;
-  return PORT ? [48, CH-48-8.5*unit,544,unit] : [OX+29,101,248,unit];
+const home=document.getElementById('home'),sheet=home.querySelector('.sheet');
+const shortcuts=[
+ ['team','Equipe','h1_idle0',()=>setScene(teamScene)],
+ ['evolve','Evolução','i_gem_b',()=>setScene(evolutionScene)],
+ ['talent','Talentos','i_star',()=>lodge.open(0)],
+ ['gear','Equipamentos','i_chest',()=>lodge.open(1)],
+ ['dojo','Dojo','torii',()=>setScene(dojoScene)],
+ ['town','Vilas','house1',()=>setScene(village)],
+ ['arena','Arena','e_oni_red',()=>{newGame(ENDLESS,mapScene.diff);setScene(stageScene)}],
+ ['challenge','Desafios','i_shuriken',()=>setScene(chalScene)],
+ ['medals','Conquistas','i_gem_p',()=>lodge.open(3)]
+];
+for(const [id,label,art] of shortcuts){
+ const b=document.createElement('button');b.dataset.id=id;b.dataset.art=art;b.textContent=label;
+ home.querySelector('.tiles').appendChild(b);
 }
-function menuIndex(x,y){
-  const [l,top,w,h]=titleLayout(), i=Math.round((y-top)/h);
-  return x>=l && x<=l+w && i>=0 && i<9 ? i : -1;
+const navButton=id=>home.querySelector('[data-id="'+id+'"]');
+function menuArt(){
+ for(const el of home.querySelectorAll('[data-art]')){
+   const [x,y,w,h]=META[el.dataset.art],c=document.createElement('canvas');
+   c.className='art';c.width=w;c.height=h;c.setAttribute('aria-hidden','true');
+   c.getContext('2d').drawImage(IMG.atlas,x,y,w,h,0,0,w,h);el.prepend(c);
+ }
 }
-cv.addEventListener('pointermove',e=>{
-  if(scene!==titleScene || e.pointerType!=='mouse') return;
-  const i=menuIndex(...toLogical(e));
-  cv.style.cursor=i<0?'default':'pointer';
-  if(i>=0) titleScene.sel=i;
-});
-const titleScene = {
-  full:true, sel:0, t:0,
-  enter(){this.t=0;},
-  update(){
-    this.t++;
-    const opts=this.opts();
-    if(KP.up||KP.down){this.sel=(this.sel+(KP.up?8:1))%9;sfx('ui');}
-    if(KP.mute){save.mute=!save.mute;persist();}
-    if(KP.tapC){
-      const i=menuIndex(...KP.tapC);
-      if(i>=0){this.sel=i; KP.ok=true;}
-    }
-    if(KP.ok||KP.atk||KP.jump){cv.style.cursor='default';sfx('ui');opts[this.sel].go();}
-  },
-  opts() {
-    return [
-      { t: 'Modo História', go: () => setScene(mapScene) },
-      { t: 'Equipe: ' + teamDefs().map((d) => d.nome).join(', '), go: () => setScene(teamScene) },
-      { t:'Evolução',go:()=>setScene(evolutionScene) },
-      { t:'Explorar',go:()=>setScene(village) },
-      { t: 'Desafios · heróis ' + HEROES.filter((h) => heroOpen(h.key)).length + '/' + HEROES.length, go: () => setScene(chalScene) },
-      { t: 'Dojo (melhorias) · ouro ' + save.gold, go: () => setScene(dojoScene) },
-      { t: 'Arena do Véu (sem fim)', go: () => { newGame(ENDLESS, mapScene.diff); setScene(stageScene); } },
-      { t: 'Dificuldade: ' + DIFFS[mapScene.diff].nome, go: () => { const k = Object.keys(DIFFS); mapScene.diff = k[(k.indexOf(mapScene.diff) + 1) % k.length]; } },
-      { t: 'Som: ' + (save.mute ? 'desligado' : 'ligado'), go: () => { save.mute = !save.mute; persist(); } },
-    ];
-  },
-  draw(){
-    const [l,top,w,h]=titleLayout(), t=this.t, team=teamDefs();
-    const floor=PORT?top-h*.5-16:294, cx=PORT?320:OX+457;
-    ctx.fillStyle='#09091a';ctx.fillRect(0,0,CW,CH);
-    const scale=Math.max((PORT?CW*1.24:CW*.87)/IMG.pano_moon.width,(floor+48)/IMG.pano_moon.height);
-    const bw=IMG.pano_moon.width*scale, bh=IMG.pano_moon.height*scale;
-    const left=Math.round(cx-bw*.58+6*Math.sin(t*.006));
-    ctx.drawImage(IMG.pano_moon,left,0,bw,bh);
-    if(!PORT){
-      ctx.fillStyle='#09091a';ctx.fillRect(0,0,left+1,H);
-      shade(left,0,OX+375-left,H,'#09091a','#09091a00');
-    }
-    shade(0,floor-90,CW,100,'#09091a00','#09091ae6',true);
-    ctx.fillStyle='#09091a';ctx.fillRect(0,floor+9,CW,CH);
-    drift(t,0,0);
-    const m=META.t_wall;
-    for(let x=PORT?0:OX+275;x<CW;x+=m[2]*2) ctx.drawImage(IMG.atlas,...m.slice(0,4),x,floor-5,m[2]*2,m[3]*2);
-    shade(0,floor,CW,50,'#09091a33','#09091a',true);
-    ctx.fillStyle='#09091a';ctx.fillRect(0,floor+50,CW,CH);
-    if(!PORT)shade(OX+255,floor-5,103,H-floor+5,'#09091a','#09091a00');
-    const height=Math.min(PORT?250:135,floor-(PORT?120:50));
-    for(const i of [1,2,0]){
-      const d=team[i]; if(!d)continue;
-      const n=d.fr?d.fr.idle[((t/24|0)+i)%d.fr.idle.length]:d.s+'_idle'+((t/9|0)+i)%4;
-      const x=cx+(team.length===2?(i?1:-1)*.41:i===0?0:i===1?-.77:.77)*height;
-      const y=floor-(i?9:0);
-      const g=ctx.createRadialGradient(x,y-40,0,x,y-40,height*.68);
-      g.addColorStop(0,ELEM[d.elem]+'88');g.addColorStop(1,'transparent');
-      ctx.fillStyle=g;ctx.fillRect(x-height,y-height*1.5,height*2,height*2);
-      ctx.fillStyle='#060516ac';ctx.beginPath();ctx.ellipse(x,y,38,5,0,0,7);ctx.fill();
-      paintHero(d,'idle',(Math.floor(t/9)+i)%8,x,y,height*(i?.83:1)/72,i===2?-1:1);
-    }
-    if(PORT)shade(0,0,CW,180,'#09091aff','#09091a00',true);
-    const mid=l+w/2;
-    text('C R Ô N I C A S    D O    V É U',mid,PORT?32:22,PORT?16:9,'#ffc17e','#130c21');
-    ctx.font='bold '+(PORT?60:32)+'px Georgia,serif';ctx.textAlign='center';
-    ctx.fillStyle='#982d42';ctx.fillText('RONIN DO VÉU',mid,PORT?86:56,w);
-    ctx.fillStyle='#fff1cf';ctx.fillText('RONIN DO VÉU',mid,PORT?82:53,w);
-    if(!PORT)text((team.length===3?[team[1],team[0],team[2]]:team).map(d=>d.nome).join('    /    '),cx,331,11,'#ffdda4',null);
-    const labels=['História','Equipe','Evolução','Explorar vilas','Desafios','Dojo','Arena do Véu','Dificuldade','Som'];
-    const vals=['JOGAR',team.length+' / 3','Nv. '+progress(team[0]).lv,'MUNDO',HEROES.filter(d=>heroOpen(d.key)).length+' / '+HEROES.length,save.gold+' ouro','Sem fim',DIFFS[mapScene.diff].nome,save.mute?'Desligado':'Ligado'];
-    labels.forEach((label,i)=>{
-      const y=top+i*h, active=i===this.sel;
-      shade(l,y-h/2+2,w,h-4,active?'#b32848':'#211c36',active?'#621733':'#111128');
-      ctx.fillStyle=active?'#ffcf78':'#493254';ctx.fillRect(l,y-h/2+2,3,h-4);
-      text(label,l+16,y+1,Math.min(26,h*.45),active?'#fff4d6':'#e4dff4',null,'left');
-      text(vals[i],l+w-13,y+1,Math.min(20,h*.36),active?'#ffe3a2':'#bbb1d0',null,'right');
-    });
-    text(touchMode?'Toque para escolher':'↑ ↓   Escolher      Enter   Confirmar',mid,CH-(PORT?27:20),PORT?17:10,'#b9b0ce',null);
-  },
+function homeSize(){
+ home.style.width=cv.style.width;home.style.height=cv.style.height;
+}
+const titleScene={
+ full:true,sel:'play',t:0,
+ enter(){
+   this.t=0;this.sel='play';sheet.hidden=true;
+   if(!this.initialized&&Object.hasOwn(DIFFS,save.difficulty))mapScene.diff=save.difficulty;
+   this.initialized=true;homeSize();this.refresh();this.highlight(false);
+ },
+ refresh(){
+   const idx=clamp(save.unlocked-1,0,STAGES.length-1);
+   home.querySelector('.play strong').textContent=save.best[7]?'REJOGAR':idx?'JOGAR FASE':'JOGAR';
+   home.querySelector('.play small').textContent='Fase '+(idx+1)+' · '+STAGES[idx].nome;
+   home.querySelector('.bank span').textContent=save.gold.toLocaleString('pt-BR',save.gold>=10000?{notation:'compact',maximumFractionDigits:0}:{});
+   const goals=tasks(false),cnt=goals.filter(([,v,n])=>v>=n).length,ready=cnt-today().paid.length;
+   home.querySelector('.quests span').textContent=ready>0?'Resgatar · '+ready:cnt+' / 3';
+   home.querySelector('.quests b').style.width=(100*cnt/3)+'%';
+   const indicators={talent:points(teamDefs()[0]),medals:tasks(true).filter(([,v,n],i)=>v>=n&&!journey.badges.includes(i)).length};
+   for(const [id,n] of Object.entries(indicators)){
+     const btn=navButton(id);btn.querySelector('.dotbadge')?.remove();
+     if(n>0){const span=document.createElement('span');span.className='dotbadge';span.textContent=n;btn.appendChild(span)}
+   }
+   home.querySelector('#waves').setAttribute('d',save.mute?'M16 9l6 6m-6 0l6-6':'M16 8q4 4 0 8M19 5q7 7 0 14');
+   navButton('mute').setAttribute('aria-label',save.mute?'Ativar som':'Desativar som');
+   navButton('difficulty').querySelector('b').textContent=DIFFS[mapScene.diff].nome;
+   navButton('sound').querySelector('b').textContent=save.mute?'Desligado':'Ligado';
+   navButton('fx').querySelector('b').textContent=save.calm?'Reduzidos':'Completos';
+   home.querySelector('.keyhint').textContent=touchMode?'Toque em Jogar para começar ou escolha um atalho':'Setas  Navegar      •      Enter  Confirmar      •      Esc  Voltar      •      M  Som';
+ },
+ highlight(on){
+   home.querySelectorAll('.active').forEach(b=>b.classList.remove('active'));
+   if(on)navButton(this.sel)?.classList.add('active');
+ },
+ modal(visible){
+   sheet.hidden=!visible;this.sel=visible?'difficulty':'prefs';
+   for(const el of home.querySelectorAll(':scope > :not(.sheet)'))el.inert=visible;
+   this.highlight(false);navButton(this.sel).focus({preventScroll:true});
+ },
+ activate(id){
+   if(!isReady()||scene!==this)return;
+   this.sel=id;
+   const slot=shortcuts.find(a=>a[0]===id);
+   if(slot){sfx('ui');return slot[3]();}
+   if(id==='map'||id==='play'){
+     mapScene.sel=clamp(save.unlocked-1,0,STAGES.length-1);
+     if(id==='map'){sfx('ui');setScene(mapScene);}else mapScene.play();
+     return;
+   }
+   if(id==='daily')return lodge.open(2);
+   if(id==='prefs')return this.modal(true);
+   if(id==='back')return this.modal(false);
+   if(id==='fx')save.calm=!save.calm;
+   if(id==='mute'||id==='sound')save.mute=!save.mute;
+   if(id==='difficulty')mapScene.cycleDiff();
+   persist();this.refresh();sfx('ui');
+ },
+ update(){
+   this.t++;
+   if(!this.t||this.t%90===0)this.refresh();
+   if(KP.pause){this.modal(sheet.hidden);return;}
+   if(KP.mute){save.mute=!save.mute;persist();this.refresh();}
+   const rows=sheet.hidden?[['mute','prefs'],['play','map'],['team','evolve','talent'],['gear','dojo','town'],['arena','challenge','medals'],['daily']]:[['difficulty'],['sound'],['fx'],['back']];
+   let y=rows.findIndex(a=>a.includes(this.sel));if(y<0)y=0;
+   let x=rows[y].indexOf(this.sel);
+   if(KP.left||KP.right||KP.up||KP.down){
+     if(KP.up||KP.down)y=(y+(KP.up?-1:1)+rows.length)%rows.length;
+     else if(rows[y].length>1)x=(x+(KP.left?-1:1)+rows[y].length)%rows[y].length;
+     else y=(y+(KP.left?-1:1)+rows.length)%rows.length;
+     this.sel=rows[y][clamp(x,0,rows[y].length-1)];
+     navButton(this.sel).focus({preventScroll:true});this.highlight(true);sfx('ui');
+   }
+   if(KP.ok||KP.atk||KP.jump)this.activate(this.sel);
+ },
+ draw(){
+   const t=save.calm?0:this.t,team=teamDefs(),cx=Math.round(CW*(PORT?.5:.733));
+   const compact=PORT&&CW/CH>.68;
+   const floor=PORT?Math.floor(CH*(compact?.313:.355)):249;
+   const size=PORT?Math.min(206,(floor-103)*.74):Math.min(131,CW*.177);
+   ctx.fillStyle='#09091a';ctx.fillRect(0,0,CW,CH);
+   const scale=Math.max((PORT?CW*1.27:CW*.88)/IMG.pano_moon.width,(floor+48)/IMG.pano_moon.height);
+   const bw=IMG.pano_moon.width*scale,bh=IMG.pano_moon.height*scale;
+   const left=Math.round(cx-bw*.58+4*Math.sin(t*.006));
+   ctx.drawImage(IMG.pano_moon,left,0,bw,bh);
+   if(!PORT){
+     shade(left-1,0,CW*.6-left,H,'#09091a','#09091a00');
+     shade(0,0,CW*.54,H,'#09091ae6','#09091a00');
+   }
+   shade(0,0,CW,PORT?138:76,'#07091bef','#0b0d2100',true);
+   shade(0,floor-80,CW,86,'#09091a00','#070816ed',true);
+   const m=META.t_wall;
+   for(let x=0;x<CW;x+=m[2]*2)ctx.drawImage(IMG.atlas,...m.slice(0,4),x,floor-5,m[2]*2,m[3]*2);
+   shade(0,floor,CW,PORT?78:51,'#100a2144','#0b091c',true);
+   ctx.fillStyle='#0b091c';ctx.fillRect(0,floor+(PORT?78:51),CW,CH);
+   if(!PORT)shade(0,floor-6,CW*.57,58,'#09091aff','#09091a00');
+   if(!PORT){
+     for(let j=0;j<2;j++){
+       const x=CW*(j?.973:.528),y=63+17*j+2*Math.sin(t*.04+j);
+       ctx.fillStyle='#1c1135';ctx.fillRect(x,0,1,y);
+       paperLamp(x,y,t,1.1+j*.29);
+     }
+   }
+   drift(t,0,0);
+   for(const i of [1,2,0]){
+     const d=team[i];if(!d)continue;
+     const x=cx+(team.length===2?(i?1:-1)*.41:i===0?0:i===1?-.77:.77)*size;
+     const y=floor-(i?9:0);
+     halo(x,y-size*.41,size*.66,ELEM[d.elem],.44);
+     ctx.fillStyle='#050414b8';ctx.beginPath();ctx.ellipse(x,y,size*.32,5,0,0,7);ctx.fill();
+     paintHero(d,'idle',(Math.floor(t/9)+i)%8,x,y,size*(i?.83:1)/72,i===2?-1:1);
+   }
+   if(!compact)text((team.length===3?[team[1],team[0],team[2]]:team).map(d=>d.nome+' '+progress(d).lv).join('   /   '),cx,floor+(PORT?19:12),PORT?15:10,'#ffe1a6','#130e26');
+ }
 };
+home.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='mouse')touchMode=true;
+ if(!AC||AC.state==='suspended')sfx('none');
+ titleScene.highlight(false);
+});
+home.addEventListener('focusin',e=>{if(e.target.dataset.id)titleScene.sel=e.target.dataset.id});
+home.addEventListener('click',e=>{
+ const b=e.target.closest('button');
+ if(b)titleScene.activate(b.dataset.id);else if(e.target===sheet)titleScene.modal(false);
+});
 // Dojo: melhorias permanentes para toda a equipe, pagas com o ouro guardado
 const DOJO = [
   { k: 'hp', nome: 'Vigor', desc: '+8% de vida máxima por nível', icon: 'i_heart' },
@@ -2777,7 +2834,7 @@ const mapScene = {
     sfx('ui');
     newGame(i >= STAGES.length ? ENDLESS : STAGES[i], this.diff); setScene(stageScene);
   },
-  cycleDiff() { const k = Object.keys(DIFFS); this.diff = k[(k.indexOf(this.diff) + 1) % k.length]; sfx('ui'); },
+  cycleDiff() { const k = Object.keys(DIFFS); this.diff = k[(k.indexOf(this.diff) + 1) % k.length]; save.difficulty=this.diff;persist();sfx('ui'); },
   update() {
     this.t++;
     const n = this.n(), L = this.L();
@@ -3115,7 +3172,11 @@ const overScene = {
     text((this.sel === 1 ? '» ' : '') + 'Título', W / 2, 240, 13, this.sel === 1 ? '#ffd24a' : '#ccc');
   },
 };
-function setScene(s) { if (scene) persist(); scene = s; s.enter && s.enter(); for (const k in KP) delete KP[k]; touches.clear(); refreshTouch(); }
+function setScene(s) {
+  if(scene)persist();
+  if(scene===titleScene&&home.contains(document.activeElement))document.activeElement.blur();
+  home.hidden=s!==titleScene||!isReady();
+  scene=s; s.enter && s.enter(); for (const k in KP) delete KP[k]; touches.clear(); refreshTouch(); }
 
 // ------------------------------------------------------------ desenho do mundo
 function drawBackdrop(cx, tint, band) {
@@ -3341,7 +3402,7 @@ function resize() {
   PIX = Math.max(1, Math.min(4, Math.round(s * dpr)));
   cv.width = CW * PIX; cv.height = CH * PIX;
   cv.style.width = Math.round(CW * s) + 'px'; cv.style.height = Math.round(CH * s) + 'px';
-  layoutTouch();
+  layoutTouch();homeSize();
 }
 addEventListener('resize', resize); resize();
 
