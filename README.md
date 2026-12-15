@@ -5,6 +5,10 @@ Roda no PC e no celular. A versão 3D (v1, three.js) fica no repositório `jaapa
 
 ## Edição v7 · Menu de acesso rápido
 
+**Menus no mesmo estilo.** Equipe, Evolução, Talentos, Equipamento, Missões, Conquistas, Dojo, Desafios, Mapa, Pausa, Resultado e Derrota usam agora os mesmos cartões, botões e cabeçalho do menu inicial. Todos têm o botão **‹ Menu** no canto superior esquerdo. O fundo cobre a tela inteira em qualquer formato.
+
+**Celular em pé.** Os menus não ficam mais numa faixa pequena no meio da tela. Cada um é dividido em blocos ampliados que ocupam a altura do aparelho. As listas de Missões, Conquistas, Desafios e Dojo usam linhas de duas camadas, e os Desafios mostram mais itens por vez. A pausa e a derrota abrem um painel grande. Para testes, `V2.toCanvas(x, y)` converte uma posição da tela 640×360 para o canvas, já considerando esses blocos.
+
 **Jogar** inicia a fase mais avançada que você liberou. **Mapa** permite escolher outra fase. Abra **Equipe**, **Evolução**, **Talentos** ou **Equipamentos** para preparar o grupo. O número em Talentos mostra os pontos disponíveis do primeiro herói. A barra de missões diárias avisa quando há recompensas para receber.
 
 Use toque, mouse ou setas e Enter. O ícone de ajustes abre dificuldade, som e efeitos. Esc abre ou fecha os ajustes no início e pausa durante a luta. Na pausa, selecione a última opção para voltar ao menu. O progresso continua usando a chave da v6 no armazenamento do navegador.

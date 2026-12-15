@@ -22,7 +22,7 @@ with sync_playwright() as pw:
     el.tap() if mobile else el.click()
     ev('V2.step()')
    def tap(x,y,absolute=False):
-    pos=ev("""([x,y,a])=>{let {CW,CH,PORT,OX,OY}=V2.layout(),r=document.querySelector('#cv').getBoundingClientRect();return [r.x+(x+(a?0:OX))*r.width/CW,r.y+(y+(a?0:PORT&&V2.scene!==S.stageScene?Math.round((CH-360)/2):OY))*r.height/CH]}""",[x,y,absolute])
+    pos=ev("""([x,y,a])=>{let {CW,CH}=V2.layout(),r=document.querySelector('#cv').getBoundingClientRect(),[cx,cy]=a?[x,y]:V2.toCanvas(x,y);return [r.x+cx*r.width/CW,r.y+cy*r.height/CH]}""",[x,y,absolute])
     p.touchscreen.tap(*pos) if mobile else p.mouse.click(*pos)
     ev('V2.step()')
    print(device,opts['viewport'],flush=True)
@@ -46,7 +46,6 @@ with sync_playwright() as pw:
      assert ev('S.stageScene.paused')
      tap(320,199)
     elif key=='team':tap(568,330)
-    elif key=='dojo':tap(320,322)
     else:tap(40,20,key=='map')
     assert ev('V2.scene===S.titleScene'),(key,'voltar',errors)
    p.reload();p.wait_for_function('V2.ready()')
