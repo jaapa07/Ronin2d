@@ -1,7 +1,55 @@
-# Ronin do Véu — Crônicas 2D (v9)
+# Ronin do Véu — Crônicas 2D (v10)
 
 Versão **totalmente 2D** (canvas 2D, pixel-art) feita com o *Game Pixel-Art Concept Pack*.
 Roda no PC e no celular. A versão 3D (v1, three.js) fica no repositório `jaapa07/fight_duel`.
+
+## Edição v10 · O Rosto do Véu
+
+**Reações entre heróis.** Um golpe com seta marca o inimigo com o elemento do herói. Troque com Q perto dele e o próximo herói dispara uma reação. São 7 famílias (fogo, gelo, sombra, vento, raio, luz e terra) e 21 reações, cada uma com efeito próprio. A lista da sua equipe fica em **Pausa → Golpes**, e a tela Equipe mostra os pares.
+
+| Exemplo | Reação | Efeito |
+|---|---|---|
+| Fogo + Gelo | Choque Térmico | Explosão de vapor que lança quem está perto |
+| Gelo + Sombra | Geada Negra | Congela e deixa o alvo frágil, com +30% de dano por 5 s |
+| Raio + Vento | Tempestade | Cinco raios caem sobre os inimigos próximos |
+| Luz + Terra | Flor de Cristal | Um cristal brota e solta moedas, SP e fragmentos |
+
+**Estilo.** O medidor vai de D a SS. Variar os golpes sobe a nota e rende mais SP. Repetir o mesmo golpe ou levar dano derruba.
+
+**Truques dos monstros.** 36 monstros ganharam uma jogada própria, com aviso e uma forma de escapar.
+
+**Capítulo 3.** Três fases com cenário, clima, objetivo e música próprios, 11 monstros e um epílogo.
+
+| Fase | O que muda | Chefe |
+|---|---|---|
+| 8 · Passo da Neve | A ventania empurra todo mundo. Defenda para fincar os pés | O Seu Reflexo |
+| 9 · Forja do Vulcão | Bolhas no chão avisam o jorro de lava, que fere os dois lados | Tetsudaruma |
+| 10 · Palácio do Véu | Bata nos espelhos: o feixe de luz atravessa a arena | Omote, chefe final |
+
+**Torre do Véu** (na ponta do mapa, sempre aberta). São 25 andares em cinco alas, com chefe a cada cinco. Cada andar termina em duas ou três portas: combate, guardião, tesouro, mercador, fogueira ou encontro. Há 17 relíquias, 6 maldições e 8 encontros com escolhas. A subida fica guardada e continua do mesmo ponto. No topo espera Kanehime, a Voz do Sino.
+
+| Chefe novo | Golpe | Como escapar |
+|---|---|---|
+| O Seu Reflexo | Mil Reflexos | Só um deles pisca. Acerte esse |
+| Tetsudaruma | Sete Quedas, Oito Levantadas | Fique longe nos sete tombos e chegue perto no oitavo |
+| Omote | Olhar do Véu | Vire de costas antes que os olhos abram |
+| Omote, 2ª forma | Pular Corda | Pule toda vez que o fio tocar o chão |
+| Omote, 3ª forma | Mil Rostos | Ache o rosto que chora |
+| Kanehime | As Doze Badaladas | Fuja de onze. Na última, fique embaixo do sino |
+
+**Sala de Treino** (no Dojo). São 112 provas: 10 fundamentos e 6 combos para cada herói. A demonstração aperta os botões na sua frente, e o painel diz por que o combo caiu. As faixas vão da branca à preta. X, E e C apertados no meio de um golpe agora emendam no combo.
+
+**Apresentação.** Os chefes têm entrada com nome pintado a pincel e queda em câmera lenta. Qualquer botão pula. O placar mostra a nota carimbada, o XP da equipe e três marcas por fase: ninguém caiu, estilo A ou mais e dentro do tempo. São 30 marcas no total. Portas de papel fecham e abrem entre as telas.
+
+**Trajes.** Oito trajes servem em qualquer herói: um por ala da Torre, dois da Sala de Treino e um pelas 30 marcas. A tela Heróis diz como ganhar cada um.
+
+**Arena.** As ondas agora misturam 40 monstros, 8 guardiões e 14 chefes.
+
+**Trilha nova.** Nove faixas inéditas, com kokyū, trompa de concha, coro, shō e sino de templo. A música tem três camadas. A última entra com estilo A ou mais, ou quando o chefe perde metade da vida.
+
+**No celular.** Em **Configurações** você instala o jogo na tela inicial, liga a tela cheia e ajusta os botões de toque: tamanho, destaque, modo canhoto, direcional solto e posição de cada botão. Depois da primeira visita o site abre sem internet. Com internet, vale sempre a versão mais nova. A tela não apaga durante a luta.
+
+**Fluidez.** Os sprites de golpe e as notas da música nascem num trabalhador separado (`src/obreiro.js`), fora do quadro do jogo; se o navegador não permitir, tudo é feito no próprio jogo, como antes. O resto dos desenhos fica pronto nos menus e atrás das portas de papel, e na luta só usa o tempo que sobra. O passo acompanha o ritmo da tela em 60 e 120 Hz, e um trecho pesado não faz mais o jogo correr depois.
 
 ## Edição v9 · Monstros, chefes, objetivos e história
 
@@ -201,7 +249,7 @@ Depois de alterar os fontes, rode `python tools/offline.py` para reconstruir o H
 - **Celular deitado e em pé**: a tela é desenhada na resolução real do aparelho (texto e pixel-art nítidos). Deitado, o jogo ocupa a tela toda e os controles vão para as bordas; em pé, o placar fica em cima, o jogo no meio e controles grandes embaixo, sem tampar a luta.
 - **Escolha de equipe**: no título, “Equipe” abre a grade com os 17 heróis; escolha até 3 (fica salvo).
 - **Fase 7 — Lago das Lanternas**: Golem de Musgo, Gárgula, Wyvern Escarlate e o chefe **Mizuchi, Serpente do Lago**, com tartarugas de pedra no caminho. As fases 2, 3, 5, 6 e a arena ganharam os panoramas novos do pack.
-- **7 fases + Arena do Véu** (ondas sem fim, chefe a cada 5 ondas, alternando 10 chefes), 3 dificuldades, rank S/A/B/C, progresso salvo no navegador.
+- **10 fases + Torre do Véu + Arena do Véu** (ondas sem fim, chefe a cada 5 ondas, alternando 14 chefes), 3 dificuldades, rank S/A/B/C, progresso salvo no navegador.
 - Juiciness: hitstop, tremor de tela, flash branco, números de dano, críticos, contador de combo, partículas, malabarismo (juggle) com quique.
 - Caixas quebráveis com itens: coração, poções, estrela (dano x1,6), pergaminho (SP da equipe), gemas e baú do chefe.
 
@@ -241,28 +289,37 @@ quadros de corrida — a corrida reaproveita o idle mais rápido. Os inimigos t�
 animação deles é procedural (balanço, inclinação, esmagar/esticar, flash). Para os outros 18 heróis
 da v1 virarem 2D, é preciso arte nova no mesmo estilo.
 
+**Arte da v10.** O Capítulo 3, a Torre e a Sala de Treino foram pintados por código, sem arte de terceiros. Os geradores
+ficam em `tools/`: `cenarios.py` (fundos das fases 8 a 10), `pecas_c3.py` (monstros, chefes e objetos do Capítulo 3),
+`torre.py` (alas, relíquias e a Kanehime), `treino.py` (sala e boneco) e `icones.py` (ícones do aplicativo). Os ideogramas
+de `assets/kanji.png` saem de `tools/kanji.py` e usam a fonte Yuji Boku, de Kinuta Font Factory, sob licença SIL OFL 1.1.
+
 ## Áudio (100% autoral)
 Todo o som do jogo é criado pelo próprio projeto, sem samples nem músicas de terceiros.
 
-**Trilha sonora** (`src/musica.js`). Sete composições originais em escalas japonesas, tocadas por síntese no
-navegador. Os instrumentos são koto e shamisen (corda Karplus-Strong), shakuhachi (seno com sopro), baixo,
-taiko odaiko e shime, chappa, kane (sino), hyoshigi e pad de cordas, com reverb gerado no próprio código.
-Nada é baixado.
+**Trilha sonora** (`src/musica.js`). Dezesseis composições originais, quase todas em escalas japonesas, tocadas por
+síntese no navegador. Os instrumentos são koto e shamisen (corda Karplus-Strong), kokyū, shakuhachi, horagai
+(trompa de concha), shō, coro, baixo, vidro, sino de templo, bigorna e tambores (odaiko, okedo, shime e mokugyo),
+com reverb gerado no próprio código. Nada é baixado.
 
-| Faixa | Onde toca | Escala |
+| Faixa | Onde toca | Andamento |
 |---|---|---|
-| Lua sobre o Véu | menus e mapa | hirajoshi em Ré, 72 bpm |
-| Lanternas | vilas | yo em Sol, 100 bpm |
-| Lâmina Rubra | capítulo 1 | in-sen em Mi, 138 bpm |
-| Universo do Véu | capítulo 2 e Arena | in em Ré, 124 bpm |
-| Sombra do Shogun | chefes | iwato em Dó♯, 152 bpm |
-| Vitória / Derrota | fim da fase | vinhetas curtas |
+| `titulo` | menus | 72 bpm |
+| `mapa` | mapa e placar | 88 bpm |
+| `vila` | vilas | 100 bpm |
+| `treino` | Sala de Treino | 96 bpm |
+| `batalha1` / `batalha2` | capítulo 1 / capítulo 2 e Arena | 138 / 124 bpm |
+| `neve` / `forja` / `palacio` | fases 8, 9 e 10 (a última em compasso de valsa) | 96 / 132 / 144 bpm |
+| `torre` | Torre do Véu | 122 bpm |
+| `chefe` / `chefe2` / `final` | chefes do capítulo 1 / dos demais / Omote | 152 / 146 / 150 bpm |
+| `epilogo` | depois do chefe final | 66 bpm |
+| `vitoria` / `derrota` | fim da fase | vinhetas curtas |
 
-Na luta, a camada de combate (tambores, chappa e flauta solo) sobe quando há inimigos e baixa quando a área
-fica vazia. A música troca sozinha quando um chefe entra e fica mais baixa na pausa. Em **Configurações →
-Música** dá para desligar só a trilha. Os efeitos continuam ligados.
+A base toca sempre, a camada de luta sobe quando há inimigos e a de clímax entra com estilo alto ou com o chefe
+abaixo de metade da vida. A música fica mais baixa na pausa. Em **Configurações → Música** dá para desligar só a
+trilha. Os efeitos continuam ligados.
 
-**Efeitos** (`tools/compor_sfx.py` → `assets/sfx/`, 47 WAV mono 32 kHz). Todos são gerados por síntese:
+**Efeitos** (`tools/compor_sfx.py` → `assets/sfx/`, WAV mono 32 kHz). Todos são gerados por síntese:
 ruído filtrado, osciladores com envelope de tom, parciais inarmônicos para metal e sino, e corda dedilhada.
 Para regerar, rode `python3 tools/compor_sfx.py` (precisa de numpy).
 - Espada, acertos leves e pesados, crítico, armadura, aparar e derrota de inimigo.
@@ -278,14 +335,21 @@ nos médios para soarem bem em alto-falante de celular.
 ## Testes
 ```
 python3 -m http.server 8765 &
+node tests/edicao10.js # reações, truques dos monstros, Capítulo 3 (clima, objetivos, chefes, epílogo) e o mapa que rola
+node tests/torre.js    # portas, salas, encontros, relíquias, maldições, subida guardada e a chefe do topo
+node tests/treino.js   # toda prova tem solução, faixas, prêmios e emendas do combo
+node tests/cinema.js   # entrada e queda dos chefes, placar, marcas e trajes
+node tests/celular.js  # instalação, jogo sem internet e ajuste dos botões de toque (sobe um servidor próprio)
+node tests/fluidez.js  # golpes e notas no trabalhador (com e sem ele), preparo atrás das portas e passo em telas de 60, 120 e 30 quadros
+node tests/macaco.js   # teclas e toques sorteados em todos os modos: nada pode dar erro (aceita uma semente: node tests/macaco.js 42)
 node tests/edicao9.js  # quadros dos monstros, golpe-assinatura dos 10 chefes em 3 fases, objetivos, história, controle e código do progresso
 node tests/smoke.js    # bot joga as fases 1–3 e a arena, procura erros de página
 node tests/universo.js # bot joga as fases 4–6 (pack Universo) e a arena
 node tests/mobile.js   # toque em navegador com emulação de celular deitado e em pé (título → mapa → jogar → joystick e Z)
 node tests/herois.js   # os 17 heróis: combo, lançador, especial e máximo causam dano
 node tests/expansao.js # fase 7, fases 2/5 e arena com equipes da expansão
-node tests/audio.js     # os 47 efeitos carregam e tocam nos golpes, impactos, esquiva, especial e derrota
-node tests/musica.js    # faixa certa por cena, intensidade da luta, chefe, botão Música, disparos por elemento e picos das faixas
+node tests/audio.js     # os efeitos carregam e tocam nos golpes, impactos, esquiva, especial e derrota
+node tests/musica.js    # faixa certa por cena e por chefe, camadas, partituras, afinação, volume e botão Música
 node tests/combate.js  # bênçãos, elites, barris, revezamento dos inimigos, dicas e toque nos cartões
 node tests/golpes.js   # combo de 4, arremates, golpes por seta, combo aéreo, lista de golpes e folhas de sprites
 node tests/movimentos.js # aparar, defesa, devolver projétil, carga, corrida, mergulho, esquiva, assistência, Dojo

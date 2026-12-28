@@ -4,6 +4,9 @@
 window.RoninGolpes = (() => {
 'use strict';
 const N = 8, SHAPES = ['arco', 'retorno', 'estocada', 'subida', 'giro', 'queda', 'impacto'];
+// a conta de cada quadro, sem tocar na tela e sem usar nada de fora: roda igual aqui e no trabalhador (obreiro.js)
+function Forja() {
+const N = 8;
 // paleta: contorno, corpo, claro, núcleo · textura do elemento
 const EL = {
   fogo: ['#7a1420', '#f0501e', '#ffb03a', '#fff3b8', 'chama'], dragao: ['#7a2c08', '#f08a1a', '#ffd04a', '#fff8cc', 'chama'], oni: ['#4a0818', '#d0202c', '#ff7048', '#ffe0b0', 'chama'],
@@ -13,7 +16,6 @@ const EL = {
   petala: ['#7a1c54', '#f064a8', '#ffb4d8', '#fff2fa', 'brilho'], alquimia: ['#2a4a0a', '#80cc28', '#ccf870', '#fbffe0', 'brilho'],
   inimigo: ['#4a0a14', '#d03038', '#ff9078', '#ffe8e0', 'faixa'], critico: ['#7a3a04', '#ffa818', '#ffe25a', '#ffffff', 'raio'],
 };
-const cache = new Map();
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 // v: 0 = vazio … 1 = núcleo. Cada forma devolve a intensidade do pixel.
@@ -71,17 +73,12 @@ function field(shape, x, y, p, rx, ry, tex, st) {
   const w = (1 - (r - from) / (R0 - from + 1e-6)) * 0.62 * (1 - p * 0.4) + 0.05; // fração do setor ocupada
   return off < w ? cl(1.12 - off / w * 0.6 - r * 0.45) : r < 0.22 * (1 - p * 1.5) ? 1 : 0;
 }
-function make(el, shape, frame, rx, ry, st = 0) {
-  rx = Math.max(10, Math.round(rx / 4) * 4); ry = Math.max(8, Math.round(ry / 4) * 4); frame = Math.max(0, Math.min(N - 1, frame | 0));
-  const key = [el, shape, frame, rx, ry, st].join(); let c = cache.get(key);
-  if (c) { cache.delete(key); cache.set(key, c); return c; } // mantém os mais usados
-  const pal = EL[el] || EL.fogo, tex = pal[4], p = (frame + 0.5) / N, w = Math.ceil(rx * 1.35) * 2, h = Math.ceil(ry * 1.35) * 2;
-  c = document.createElement('canvas'); c.width = w; c.height = h; c.ox = w / 2; c.oy = h / 2;
-  const g = c.getContext('2d'), im = g.createImageData(w, h), D = im.data;
-  const rgb = pal.slice(0, 4).map((q) => [1, 3, 5].map((i) => parseInt(q.slice(i, i + 2), 16)));
+function pinta(el, shape, frame, rx, ry, st) {
+  const pal = EL[el] || EL.fogo, tex = pal[4], p = (frame + 0.5) / N, w = Math.ceil(rx * 1.35) * 2, h = Math.ceil(ry * 1.35) * 2, ox = w / 2, oy = h / 2;
+  const D = new Uint8ClampedArray(w * h * 4), rgb = pal.slice(0, 4).map((q) => [1, 3, 5].map((i) => parseInt(q.slice(i, i + 2), 16)));
   const V = new Float32Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let v = field(shape, x - c.ox + 0.5, y - c.oy + 0.5, p, rx, ry, tex, st);
+    let v = field(shape, x - ox + 0.5, y - oy + 0.5, p, rx, ry, tex, st);
     // some em blocos de 2 px, como um sprite animado à mão
     if (v > 0 && p > 0.55 && hash(x >> 1, y >> 1) < (p - 0.55) * 2.1 * (1.15 - v * 0.5)) v = 0;
     V[y * w + x] = v;
@@ -94,19 +91,45 @@ function make(el, shape, frame, rx, ry, st = 0) {
   }
   // fagulhas do elemento, soltas da ponta
   for (let i = 0; i < 9; i++) {
-    const a = hash(i, st + 7) * 6.283, d = 0.55 + 0.6 * p * (0.5 + hash(i, 2)), x = Math.round(c.ox + Math.cos(a) * rx * d), y = Math.round(c.oy + Math.sin(a) * ry * d - (tex === 'chama' ? p * 10 : 0));
+    const a = hash(i, st + 7) * 6.283, d = 0.55 + 0.6 * p * (0.5 + hash(i, 2)), x = Math.round(ox + Math.cos(a) * rx * d), y = Math.round(oy + Math.sin(a) * ry * d - (tex === 'chama' ? p * 10 : 0));
     if (p < 0.2 || hash(i, frame) < p * 0.6) continue; const k = i % 3 + 1, s = tex === 'caco' || tex === 'brilho' ? 2 : 1;
     for (let v = -s; v <= s; v++) for (let u = -s; u <= s; u++) if (Math.abs(u) + Math.abs(v) <= s && x + u > 0 && x + u < w && y + v > 0 && y + v < h) put((y + v) * w + x + u, u || v ? k : 3);
   }
-  g.putImageData(im, 0, 0); cache.set(key, c);
-  if (cache.size > 600) cache.delete(cache.keys().next().value);
-  return c;
+  return { D, w, h };
+}
+return { EL, pinta };
+}
+const F = Forja(), EL = F.EL, cache = new Map(), CABE = 600;
+const acerta = (rx, ry) => [Math.max(10, Math.round(rx / 4) * 4), Math.max(8, Math.round(ry / 4) * 4)];
+function guarda(key, { D, w, h }) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.ox = w / 2; c.oy = h / 2;
+  c.getContext('2d').putImageData(new ImageData(D, w, h), 0, 0); cache.set(key, c); if (cache.size > CABE) cache.delete(cache.keys().next().value); return c;
+}
+function make(el, shape, frame, rx, ry, st = 0) {
+  [rx, ry] = acerta(rx, ry); frame = Math.max(0, Math.min(N - 1, frame | 0));
+  const key = [el, shape, frame, rx, ry, st].join(), c = cache.get(key);
+  if (c) { cache.delete(key); cache.set(key, c); return c; } // mantém os mais usados
+  return guarda(key, F.pinta(el, shape, frame, rx, ry, st));
+}
+// os oito quadros de um golpe, pintados pelo trabalhador antes da hora. Devolve falso quando não há trabalhador
+let obreiro = null; const pedidos = new Set();
+function pede(el, shape, rx, ry, st = 0) {
+  if (!obreiro) obreiro = window.RoninObreiro ? RoninObreiro('const F=(' + Forja + ')();onmessage=(e)=>{if(e.data==="oi"){postMessage("pronto");return}const[k,el,s,rx,ry,st]=e.data,q=[];for(let i=0;i<8;i++)q.push(F.pinta(el,s,i,rx,ry,st));postMessage([k,q],q.map((x)=>x.D.buffer))}', ([k, q]) => {
+    pedidos.delete(k); const [el, s, rx, ry, st] = k.split(','); q.forEach((x, i) => { const key = [el, s, i, rx, ry, st].join(); if (!cache.has(key)) guarda(key, x); });
+  }, () => pedidos.clear()) : { vivo: false };
+  if (!obreiro.vivo) return false;
+  [rx, ry] = acerta(rx, ry); const k = [el, shape, rx, ry, st].join(); if (pedidos.has(k)) return true;
+  let falta = 0; for (let i = 0; i < N; i++) if (!cache.has([el, shape, i, rx, ry, st].join())) falta = 1;
+  if (falta) { pedidos.add(k); obreiro.manda([k, el, shape, rx, ry, st]); } return true;
 }
 function draw(ctx, el, shape, u, x, y, rx, ry, o = {}) {
-  const c = make(el, shape, Math.floor(Math.max(0, Math.min(0.999, u)) * N), rx, ry, o.st || 0);
+  const i = Math.floor(Math.max(0, Math.min(0.999, u)) * N), st = o.st || 0, [a, b] = acerta(rx, ry);
+  // desenho que ainda não existe: o trabalhador pinta e ele aparece um ou dois quadros depois, sem travar a luta
+  if (!window.__manual && !cache.has([el, shape, i, a, b, st].join()) && pede(el, shape, rx, ry, st)) return;
+  const c = make(el, shape, i, rx, ry, st);
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (o.rot) ctx.rotate(o.rot); if (o.flip) ctx.scale(-1, 1);
   ctx.globalAlpha = o.alpha ?? 1; ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(c, -c.ox, -c.oy);
   ctx.globalAlpha = (o.alpha ?? 1) * (o.glow ?? 0.22); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(c, -c.ox, -c.oy); ctx.restore();
 }
-return { make, draw, SHAPES, EL, N, size: () => cache.size };
+return { make, pede, draw, SHAPES, EL, N, size: () => cache.size, get espera() { return pedidos.size; }, get fora() { return !!obreiro && obreiro.vivo; } };
 })();

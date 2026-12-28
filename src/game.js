@@ -38,6 +38,7 @@ function onLoaded() {
   menuArt();home.hidden=scene!==titleScene;
   ATL = [IMG.atlas, IMG.atlas2, IMG.atlas3, IMG.atlas4, IMG.atlas5];
   poses=RoninPoses(HEROES,ATL,META);monstros=RoninMonstros(ATL,META);
+  if(scene===titleScene)preparaEquipe();
   whites = ATL.map((a) => {
     const c = document.createElement('canvas');
     c.width = a.width; c.height = a.height;
@@ -627,9 +628,9 @@ function folga(ms) { const t0 = performance.now(); while (fila.length) { fila.sh
 function preparaHeroi(d, primeiro) {
   const lv = progress(d).lv, wear = veste(d), el = d.elem, list = [];
   for (const st of ['idle', 'run', 'cut', 'back', 'rush', 'finish', 'jump', 'dash', 'lift', 'sweep', 'air', 'hurt', 'cast', 'guard', 'dive', 'charge', 'power', 'dead']) for (let i = 0; i < 8; i++) list.push(() => poses.make(d, st, i, lv, wear));
-  const vistos = new Set(), gol = (f, rx, ry, st) => { const k = [f, Math.round(rx / 4), Math.round(ry / 4), st].join(); if (vistos.has(k)) return; vistos.add(k); for (let i = 0; i < 8; i++) list.push(() => RoninGolpes.make(el, f, i, rx, ry, st)); };
-  for (const m of [...d.combo, d.launcher, d.sweep, ...d.airCombo, ARROW.fwd, ARROW.back, ARROW.airUp, ARROW.airFwd]) for (const [f, , , rx, ry, st] of golpesDe(d, poseDe(d, m), m)) gol(f, rx, ry, st);
-  for (const len of [54, 86]) { gol('estocada', len * 0.62, 8, 0); for (let st = 0; st < 4; st++) gol('impacto', len * 0.36, len * 0.36, st); }
+  const vistos = new Set(), gol = (f, rx, ry, st) => { const k = [f, Math.round(rx / 4), Math.round(ry / 4), st].join(); if (vistos.has(k)) return; vistos.add(k); if (RoninGolpes.pede(el, f, rx, ry, st)) return; for (let i = 0; i < 8; i++) list.push(() => RoninGolpes.make(el, f, i, rx, ry, st)); };
+  for (const m of primeiro ? [...d.combo, d.launcher, d.sweep, ...d.airCombo, ARROW.fwd, ARROW.back, ARROW.airUp, ARROW.airFwd] : d.combo) for (const [f, , , rx, ry, st] of golpesDe(d, poseDe(d, m), m)) gol(f, rx, ry, st);
+  if (primeiro) for (const len of [54, 86]) { gol('estocada', len * 0.62, 8, 0); for (let st = 0; st < 4; st++) gol('impacto', len * 0.36, len * 0.36, st); }
   fila.push(...(primeiro ? list : list.slice(0, 96)));
 }
 const RIM = '#a99be0', HOT = '#ff3b3b';
@@ -638,6 +639,8 @@ function preparaTipo(t, tint, rim = RIM, rimA = 0.4) {
   const T = ETYPES[t]; if (!T || !monstros) return; if (T.prepara) { if (!prontos.has(t)) { prontos.add(t); T.prepara(fila); } return; } tint = tint || T.tint; const k = [T.s, tint, rim].join(); if (prontos.has(k)) return; prontos.add(k);
   for (const st of ['walk', 'wind', 'atk', 'hurt', 'idle']) for (let i = 0; i < monstros.FR[st]; i++) { fila.push(() => monstros.contorno(T.s, st, i, tint, rim, rimA)); if (st === 'wind') fila.push(() => monstros.contorno(T.s, st, i, tint, HOT, 1)); }
 }
+// nos menus, com a tela parada: a equipe já chega pronta à fase
+function preparaEquipe() { if (poses && !fila.length) teamDefs().forEach((d, i) => preparaHeroi(d, i === 0)); }
 function preparaFase(st) {
   fila = []; prontos = new Set(); if (!poses) return;
   preparaHeroi(game.team[0].d, 1); const tipos = new Set();
@@ -2601,7 +2604,7 @@ function tipTick() {
   if (q.ok && ++q.ok > 40) { save.tip = i + 1; game.tip = null; persist(); }
 }
 function drawTip() {
-  const q = game.tip; if (!q || stageScene.paused || (game.bossRef && !game.bossRef.dead)) return;
+  const q = game.tip; if (!q || scene !== stageScene || stageScene.paused || (game.bossRef && !game.bossRef.dead)) return;
   const T = TIPS[q.i], label = (q.ok ? '✓  ' : '') + (touchMode ? T[1] : kn(T[0]));
   ctx.save(); ctx.globalAlpha = q.ok > 25 ? (40 - q.ok) / 15 : Math.min(1, q.t / 12); pill(W / 2, H - 22, label, q.ok ? '#8dfdd9' : '#ffe2ab', 12); ctx.restore();
 }
@@ -2690,6 +2693,13 @@ const STAGES = [
     ],
   },
 ];
+// Arena: monstros do mais fraco ao mais forte (as ondas abrem a lista aos poucos), guardiões a cada cinco ondas e chefes em rodízio
+const ARENA = {
+  monstros: ['slime_g', 'ninja', 'goblin', 'imp', 'slime_b', 'skel_y', 'ronin', 'mush', 'coelho', 'ghost', 'wolf', 'skel', 'oni_red', 'oni_purple', 'wisp', 'zombie', 'lobo_n', 'alma_n', 'kitsune', 'monk',
+    'cult', 'fire', 'demon', 'daruma_p', 'skull_k', 'eye', 'mask_w', 'wyvern', 'troll', 'knight_w', 'imp_p', 'espelho', 'eye_t', 'oni_f', 'golem_d', 'mask_r', 'knight_b', 'golem_n', 'golem_w', 'turtle'],
+  guardioes: ['golem_y', 'bat_g', 'fubuki', 'gargoyle', 'golem_g', 'kanago', 'dragon_s', 'eco'],
+  chefes: ['ronin_boss', 'golem_boss', 'shadow', 'wyvern_boss', 'lich', 'ogre', 'demon_boss', 'shogun', 'serpent', 'dragon_boss', 'reflexo', 'daruma', 'sineira', 'omote'],
+};
 const ENDLESS = { id: 99, nome: 'Arena do Véu', sub: 'Sobreviva o quanto puder', tint: 'rgba(30,60,140,.1)', bg: 'pano_d', len: 900, endless: true, props: ['torii', 'lantern', 'sakura'], zones: [] };
 
 let game = null;
@@ -2806,15 +2816,14 @@ function stageLogic() {
       if (game.wave && game.wave % 3 === 0 && game.boonWave !== game.wave) { game.boonWave = game.wave; if (!props.some((p) => p.keg && !p.broken)) addKeg(rnd(200, 700)); openPick(); if (game.pick) return; }
       game.wave++; statMax('wave', game.wave);
       game.level = Math.floor(game.wave / 3);
-      const pool = ['slime_g', 'ninja', 'goblin', 'imp', 'slime_b', 'skel_y', 'ronin', 'mush', 'ghost', 'wolf', 'skel', 'oni_red', 'oni_purple', 'wisp', 'zombie', 'kitsune', 'monk',
-        'cult', 'fire', 'demon', 'skull_k', 'eye', 'wyvern', 'troll', 'knight_w', 'imp_p', 'eye_t', 'golem_d', 'knight_b', 'golem_w', 'turtle'];
+      const pool = ARENA.monstros;
       const n = Math.min(6, 2 + Math.floor(game.wave / 2));
       const list = [];
       for (let i = 0; i < n; i++) list.push(pool[Math.min(pool.length - 1, (Math.random() * (3 + game.wave * 1.5)) | 0)]);
-      const BOSSES = ['ronin_boss', 'golem_boss', 'shadow', 'wyvern_boss', 'lich', 'ogre', 'demon_boss', 'shogun', 'serpent', 'dragon_boss', 'reflexo', 'daruma', 'omote'];
-      const boss = game.wave % 5 === 0 ? BOSSES[((game.wave / 5) - 1) % BOSSES.length] : null;
+      const w = game.wave, boss = w % 5 === 0 ? ARENA.chefes[(w / 5 - 1) % ARENA.chefes.length] : null, guarda = w >= 8 && w % 5 === 3 ? ARENA.guardioes[((w - 8) / 5) % ARENA.guardioes.length] : null;
+      if (guarda) list[0] = guarda;
       spawnWave(list, boss);
-      showBanner('Onda ' + game.wave, boss ? 'Chefe!' : '', '#7fd4ff', 60);
+      showBanner('Onda ' + w, boss ? 'Chefe!' : guarda ? ETYPES[guarda].nome : '', guarda ? '#ffb45a' : '#7fd4ff', guarda ? 90 : 60);
       game.waveDelay = 70;
       if (game.wave > 1 && game.wave % 3 === 1) items.push(new Item(pick(['heart', 'pot_b', 'pot_r']), hr.x, 60, 0, 0));
     }
@@ -3968,7 +3977,7 @@ const RANK_COR = { S: '#ffd24a', A: '#7dff8a', B: '#7fd4ff', C: '#c8c8d0' };
 // mapa: uma bolinha por fase, ligadas por uma trilha que rola; no fim ficam a Arena e os outros modos sem fim
 const MODOS = [
   { nome: 'Arena', c: '#5a2a9a', sinal: '∞', fase: () => ENDLESS, icone: 'torii', best: () => save.best[99],
-    linhas: () => { const b = save.best[99]; return [['Arena do Véu', 14, '#c9a0ff'], ['Ondas sem fim · chefe a cada 5 ondas', 9, '#cfd8ff'], ['13 chefes se revezam', 9, '#ffb0b0'], [b ? 'Recorde: ' + b.rank + ' · ' + b.score + ' pts' : 'Ainda sem recorde', 10, '#ffd24a'], ['★ Onda 10 libera um herói · onda 20: +500 ouro', 9, '#9fd0ff']]; } },
+    linhas: () => { const b = save.best[99]; return [['Arena do Véu', 14, '#c9a0ff'], ['Ondas sem fim · chefe a cada 5 ondas', 9, '#cfd8ff'], [ARENA.chefes.length + ' chefes se revezam', 9, '#ffb0b0'], [b ? 'Recorde: ' + b.rank + ' · ' + b.score + ' pts' : 'Ainda sem recorde', 10, '#ffd24a'], ['★ Onda 10 libera um herói · onda 20: +500 ouro', 9, '#9fd0ff']]; } },
 ];
 const mapScene = {
   sel: 0, diff: 'normal', t: 0, full: true, rol: 0,
@@ -4426,20 +4435,22 @@ function setScene(s) {
   if(scene)persist();
   if(scene===titleScene&&home.contains(document.activeElement))document.activeElement.blur();
   home.hidden=s!==titleScene||!isReady();
-  scene=s; if (APA) APA.acesa(s === stageScene); s.enter && s.enter(); for (const k in KP) delete KP[k]; touches.clear(); refreshTouch(); }
+  scene=s; if (APA) APA.acesa(s === stageScene); if (s === mapScene || s === titleScene) preparaEquipe(); s.enter && s.enter(); for (const k in KP) delete KP[k]; touches.clear(); refreshTouch(); }
 
 // ------------------------------------------------------------ passagem: duas portas de papel se fecham, a troca acontece atrás delas e elas se abrem
 let troca = null, folha = null;
-const FECHA = 15, ABRE = 18;
+const FECHA = 15, ABRE = 18, PRESA = 900; // passos para fechar e abrir; PRESA: milésimos que elas podem esperar fechadas
 function passagem(fn) {
   if (window.__manual && !window.__passagem) { fn(); return; } // nos testes a troca é imediata
   if (troca) return;
-  troca = { t: 0, fn }; play('dash', 0.45, 0.75);
+  troca = { t: 0, fn, presa: 0 }; play('dash', 0.45, 0.75); home.classList.add('sai'); // o menu é HTML e ficaria por cima das portas
 }
 // devolve true enquanto as portas se fecham (a cena espera)
 function passaTick() {
   if (!troca) return false;
+  if (troca.t === FECHA && scene === stageScene && fila.length > 24 && !window.__manual && performance.now() - (troca.presa = troca.presa || performance.now()) < PRESA) return true; // nada se mexe atrás delas: é a hora de preparar os desenhos da cena nova
   if (++troca.t === FECHA) { play('armor', 0.35, 0.6); troca.fn(); }
+  if (troca.t === FECHA + (ABRE >> 1)) home.classList.remove('sai');
   if (troca.t >= FECHA + ABRE) troca = null;
   return !!troca && troca.t < FECHA;
 }
@@ -4848,6 +4859,7 @@ function render() {
   ctx.fillStyle = '#07070f'; ctx.fillRect(0, 0, CW, CH);
   if (!isReady()) { const k = PORT ? 1.9 : 1, w = 180 * k, x = CW / 2 - w / 2, y = CH / 2; title('RONIN DO VÉU', CW / 2, y - 24 * k, 24 * k, '#fff1cf'); ctx.fillStyle = '#1a1630'; ctx.fillRect(x, y + 4 * k, w, 5 * k); ctx.fillStyle = '#c22a34'; ctx.fillRect(x, y + 4 * k, w * loaded / NIMG, 5 * k); text('Carregando  ' + Math.round(100 * loaded / NIMG) + '%', CW / 2, y + 24 * k, 10 * k, '#c9c1e6', null); return; }
   portMap = null;
+  if (troca && troca.t === FECHA && troca.presa) { drawPassagem(); return; } // com as portas fechadas não há o que desenhar atrás
   if (scene.full) scene.draw();
   else if (scene.menu) {
     coverBackdrop(scene.bg());
@@ -4888,15 +4900,20 @@ function render() {
   }
   drawToasts(); drawPassagem();
 }
-let last = performance.now(), acc = 0;
+let last = performance.now(), acc = 0; const PASSO = 1000 / 60;
 function loop(now) {
   requestAnimationFrame(loop);
   if (window.__manual) return;
-  acc += Math.min(100, now - last); last = now;
-  let n = 0;
-  while (acc >= 1000 / 60 && n < 4) { step(); acc -= 1000 / 60; n++; }
-  render();
-  if (fila.length) { const gasto = performance.now() - now, calmo = scene !== stageScene || game.talk || game.pick || stageScene.paused; folga(calmo ? 7 : gasto < 6 ? 4 : gasto < 10 ? 2 : 0.4); }
+  // o intervalo se ajusta ao ritmo da tela (120, 60, 40 ou 30 quadros): o relógio do navegador treme, e sem isso o jogo ora repete, ora pula um quadro
+  let d = clamp(now - last, 0, 100), n = 0; const certo = Math.round(d / PASSO * 2) / 2 * PASSO; if (certo && Math.abs(d - certo) < 1) d = certo;
+  acc += d; last = now;
+  while (acc >= PASSO - 0.01 && n < 4) { step(); acc -= PASSO; n++; }
+  if (acc > PASSO) acc = 0; // aparelho que não deu conta: o jogo fica mais lento por um instante, em vez de correr depois para alcançar o relógio
+  if (n) render(); // telas rápidas (120 Hz ou mais) não redesenham um quadro igual ao anterior
+  if (!fila.length) return;
+  if (troca && troca.presa && troca.t === FECHA) { folga(70); return; }
+  // no meio da luta só com tempo de sobra: num aparelho lento, o preparo fica para as pausas, os menus e as portas
+  const sobra = 12 - (performance.now() - now); if (scene !== stageScene || game.talk || game.pick || stageScene.paused) folga(clamp(sobra, 3, 7)); else if (sobra > 2) folga(Math.min(4, sobra * 0.6));
 }
 // ponte para os módulos em arquivos separados: é por aqui que eles usam as funções e o estado do motor
 const J = {
@@ -4937,7 +4954,7 @@ window.V2 = {
   get poses(){return poses;},get game() { return game; }, get scene() { return scene; }, get projs() { return projs; }, K, KP, STAGES, ENDLESS, HEROES, ETYPES,
   step(n = 1) { for (let i = 0; i < n; i++) step(); render(); },
   tick(n = 1) { for (let i = 0; i < n; i++) step(); }, // avança sem desenhar (testes)
-  APA, CINE, RX, TQ, CH3, C3, TR, TREINO, J, forms, start(i, diff = 'normal') { newGame(i === 99 ? ENDLESS : STAGES[i], diff); setScene(stageScene); },
+  APA, ARENA, CINE, RX, TQ, CH3, C3, TR, TREINO, J, forms, start(i, diff = 'normal') { newGame(i === 99 ? ENDLESS : STAGES[i], diff); setScene(stageScene); },
   scenes: { village,lodge,evolutionScene,titleScene, mapScene, stageScene, resultScene, overScene, teamScene, dojoScene, chalScene }, checkUnlocks, CHALLENGES, setScene, BOONS, FIN, ARROW, moveList, AFFIX, TIPS, SIG, OBJ, saveCode, readCode, useCode, get padMode() { return padMode; }, kn, startTalk, startObj, get warns() { return warns; }, get hazards() { return hazards; }, makeElite, openPick, takeBoon, addKeg, get props() { return props; }, Enemy, Item, Proj, save, get slowmo() { return slowmo; },
   // coordenadas do jogo (640×360) → canvas, já considerando os blocos ampliados dos menus em pé
   toCanvas(x, y) { const m = (portMap || []).find((m) => x >= m.sx && x < m.sx + m.sw && y >= m.sy && y < m.sy + m.sh); return m ? [m.dx + (x - m.sx) * m.s, m.dy + (y - m.sy) * m.s] : [x + OX, y + viewY()]; },

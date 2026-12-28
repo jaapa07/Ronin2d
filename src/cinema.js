@@ -169,7 +169,7 @@ const placar = {
   enter() { this.t = 0; this.sel = 0; this.i = -1; const d = this.data, E = J.game.estilo; this.n = [['Tempo', d.secs, hora], ['Maior combo', J.game.maxCombo], ['Melhor estilo', null, () => J.notas[E.best][0], J.notas[E.best][1]], ['Dano sofrido', J.game.dmgTaken], ['Inimigos', J.game.kills], ['Ouro', J.game.gold], ['Pontuação', d.total]]; play('pincel', 0.9, 0.75); },
   // posições: deitado (640x360) ou em pé (uma coluna de 320, que drawPort amplia por partes)
   L() {
-    return J.PORT ? { tx: 160, ty: 24, hx: 80, hy: 206, hs: 1.3, sx: 232, sy: 132, sz: 104, rx: 22, ry: 230, rw: 276, rh: 18.6, m: (i) => [10, 368 + i * 31, 300, 28], x: (i) => [10, 466 + i * 28, 300, 25], b: [[164, 556, 146, 32], [10, 556, 146, 32]] }
+    return J.PORT ? { tx: 160, ty: 24, hx: 80, hy: 206, hs: 1.3, sx: 232, sy: 132, sz: 104, rx: 22, ry: 230, rw: 276, rh: 18.6, m: (i) => [10, 368 + i * 31, 300, 28], x: (i) => [10, 466 + i * 28, 300, 25], b: this.data.repete ? [[164, 556, 146, 32], [10, 556, 146, 32]] : [[70, 556, 180, 32]] }
       : { tx: 320, ty: 30, hx: 104, hy: 262, hs: 1.55, sx: 540, sy: 140, sz: 104, rx: 222, ry: 92, rw: 194, rh: 18.6, m: (i) => [208 + i * 139, 224, 135, 36], x: (i, n) => [320 - n * 101 + i * 202, 272, 198, 32], b: this.data.repete ? [[326, 316, 150, 30], [164, 316, 150, 30]] : [[240, 316, 160, 30]] };
   },
   update() {

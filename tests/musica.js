@@ -34,7 +34,7 @@ const { chromium } = require('playwright');
     ok(st.save === false && st.m.on === false && !st.mute && st.label === 'Desligada', 'botão Música desliga só a trilha');
     ok(await p.evaluate(() => { document.querySelector('[data-id=music]').click(); V2.step(); return V2.music().on && V2.save.music === true; }), 'botão Música religa');
     // a fase escolhida passa na frente da fila, e a memória tem teto
-    const q = await p.evaluate(() => { const M = RoninMusica; V2.setScene(S.mapScene); S.mapScene.sel = 9; V2.step(); const a = M.state().espera; while (M.adianta()); const cheio = M.state().notes; vazia(9); const n = M.state().notes; V2.tick(200); const depois = M.state().notes; for (const k of Object.keys(M.TRACKS)) M.prepara(k); while (M.adianta()); return { a, cheio, n, depois, teto: M.state().notes }; });
+    const q = await p.evaluate(() => { const M = RoninMusica; V2.setScene(S.mapScene); S.mapScene.sel = 9; V2.step(); const a = M.state().espera; while (M.adianta(true)); const cheio = M.state().notes; vazia(9); const n = M.state().notes; V2.tick(200); const depois = M.state().notes; for (const k of Object.keys(M.TRACKS)) M.prepara(k); while (M.adianta(true)); return { a, cheio, n, depois, teto: M.state().notes }; });
     ok(q.a >= 0 && q.n === q.cheio && q.depois === q.n && q.teto <= 160, 'as notas da fase nascem antes dela, com teto na memória', q);
   };
 

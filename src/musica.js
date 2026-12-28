@@ -11,13 +11,16 @@ window.RoninMusica = (() => {
   const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
   // ------------------------------------------------------------ instrumentos
+  // contas puras, sem usar nada de fora: roda igual aqui e no trabalhador (obreiro.js), que gera as notas fora do quadro do jogo
+  function Luthier() {
+  let SR = 44100; const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
   function make(seconds, fill, div = 1) {
-    const sr = AC.sampleRate / div, n = Math.ceil(seconds * sr), b = AC.createBuffer(1, n, sr), d = b.getChannelData(0);
+    const sr = SR / div, n = Math.ceil(seconds * sr), d = new Float32Array(n);
     fill(d, sr, n);
     let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i]));
     const fade = Math.min(n, sr * 0.03 | 0);
     for (let i = 0; i < n; i++) { d[i] *= 0.9 / (pk || 1); if (i > n - fade) d[i] *= (n - i) / fade; }
-    return b;
+    return { d, sr };
   }
   // corda dedilhada com atraso fracionário (afinação precisa em qualquer nota)
   // na meia taxa, o filtro que amortece a corda pesa menos (q): a perda dos agudos por segundo fica igual
@@ -141,11 +144,37 @@ window.RoninMusica = (() => {
     }),
   };
   const TOM = { koto: (f) => string(f, 2.4, 0.55, 0.9985, 0, 2), shamisen: (f) => string(f, 1.1, 0.95, 0.993, 0.8), flute, arco, horagai, sino, vidro, bass };
+  return { DRUM, gera(inst, m, sr) { SR = sr; return DRUM[inst] ? DRUM[inst]() : TOM[inst](mtof(m)); } };
+  }
+  const oficina = Luthier(), DRUM = oficina.DRUM;
   const ACORDE = { pad: 1, coro: 1, sho: 1 }, SOPRO = { flute: 1, arco: 1, horagai: 1 }; // acordes contínuos; instrumentos que seguram a nota
   const CABE = 160; // notas na memória; passando disso, saem as que não tocam há mais tempo
+  function guarda(k, q) {
+    const b = AC.createBuffer(1, q.d.length, q.sr); if (b.copyToChannel) b.copyToChannel(q.d, 0); else b.getChannelData(0).set(q.d);
+    cache.set(k, b); if (cache.size > CABE) cache.delete(cache.keys().next().value); return b;
+  }
   function sample(inst, m) {
-    const k = inst + m, b = cache.get(k) || (DRUM[inst] ? DRUM[inst]() : TOM[inst](mtof(m)));
-    cache.delete(k); cache.set(k, b); if (cache.size > CABE) cache.delete(cache.keys().next().value); return b;
+    const k = inst + m, b = cache.get(k); if (!b) return guarda(k, oficina.gera(inst, m, AC.sampleRate));
+    cache.delete(k); cache.set(k, b); return b;
+  }
+
+  // ------------------------------------------------------------ fila de notas: três de cada vez no trabalhador, para a ordem poder mudar no caminho
+  let espera = [], obreiro = null, agora = false; const voando = new Map(), chegou = new Map();
+  const vivo = () => !!obreiro && obreiro.vivo;
+  function contrata() {
+    if (obreiro || !window.RoninObreiro) return;
+    obreiro = RoninObreiro('const L=(' + Luthier + ')();onmessage=(e)=>{if(e.data==="oi"){postMessage("pronto");return}const[i,m,sr]=e.data,q=L.gera(i,m,sr);postMessage([i,m,q],[q.d.buffer])}', ([i, m, q]) => {
+      const k = i + m, L = chegou.get(k); voando.delete(k); if (!cache.has(k)) guarda(k, q); if (L) { chegou.delete(k); for (const f of L) f(); } despacha();
+    }, () => { espera = [...voando.values(), ...espera]; voando.clear(); chegou.clear(); }); // caiu: o que faltava volta para a fila e nasce no quadro
+  }
+  function despacha() {
+    while (vivo() && voando.size < 3 && espera.length) { const e = espera.shift(), k = e[0] + e[1]; if (cache.has(k) || voando.has(k)) continue; voando.set(k, e); obreiro.manda([e[0], e[1], AC.sampleRate]); }
+  }
+  // a nota pronta; se ainda não nasceu, passa na frente e avisa quando chegar. Sem trabalhador, nasce na hora
+  function pega(inst, m, depois) {
+    const k = inst + m; if (agora || cache.has(k) || !vivo()) return sample(inst, m);
+    if (!voando.has(k)) { espera = espera.filter((e) => e[0] + e[1] !== k); espera.unshift([inst, m]); }
+    if (!chegou.has(k)) chegou.set(k, []); chegou.get(k).push(depois); despacha(); return null;
   }
   function reverb() {
     const sr = AC.sampleRate, n = sr * 2.2 | 0, b = AC.createBuffer(2, n, sr), cai = Math.exp(-1 / (0.55 * sr)), abre = 0.4 / sr, sobe = sr * 0.012 | 0;
@@ -367,15 +396,17 @@ window.RoninMusica = (() => {
       { i: 'odaiko', v: 0.7, send: 0.5, p: ['X...............', 'x...............', E] },
     ] },
   };
-  // notas de uma faixa que ainda não foram geradas: entram numa fila e saem uma por vez. já = passa na frente das outras
-  let espera = [];
-  function prepara(name, ja) {
-    const T = TRACKS[name]; if (!T || !AC) return; const novas = [];
-    for (const part of T.parts) { if (ACORDE[part.i]) continue; const usadas = new Set();
-      part.p.forEach((row, bar) => { for (const ch of row || '') if (ch !== '.' && ch !== '-') usadas.add(DRUM[part.i] ? 0 : note(T, part, ch, bar)); });
-      for (const m of usadas) if (!cache.has(part.i + m) && !novas.some((e) => e[0] === part.i && e[1] === m)) novas.push([part.i, m]); }
-    const tem = (L, e) => L.some((q) => q[0] === e[0] && q[1] === e[1]);
-    espera = ja ? novas.concat(espera.filter((e) => !tem(novas, e))) : espera.concat(novas.filter((e) => !tem(espera, e)));
+  // notas que uma faixa usa até certo compasso, sem repetir
+  function notasDe(T, ate = T.bars) {
+    const L = [], ja = new Set();
+    for (const part of T.parts) if (!ACORDE[part.i]) part.p.slice(0, ate).forEach((row, bar) => { for (const ch of row || '') if (ch !== '.' && ch !== '-') { const m = DRUM[part.i] ? 0 : note(T, part, ch, bar), k = part.i + m; if (!ja.has(k)) { ja.add(k); L.push([part.i, m]); } } });
+    return L;
+  }
+  // as que ainda não foram geradas entram na fila. já = passa na frente das outras
+  function prepara(name, ja, ate) {
+    const T = TRACKS[name]; if (!T || !AC) return; const tem = (L, e) => L.some((q) => q[0] === e[0] && q[1] === e[1]);
+    const novas = notasDe(T, ate).filter((e) => !cache.has(e[0] + e[1]) && !voando.has(e[0] + e[1]));
+    espera = ja ? novas.concat(espera.filter((e) => !tem(novas, e))) : espera.concat(novas.filter((e) => !tem(espera, e))); despacha();
   }
   const DEG = '123456789abcdef';
   const escala = (T, bar) => (T.alt && T.alt[bar]) || T.scale;
@@ -401,8 +432,12 @@ window.RoninMusica = (() => {
     return c;
   }
   function voice(c, part, m, t, dur, vel) {
+    const b = pega(part.i, m, () => { const q = cache.get(part.i + m); if (q && c === cur && AC.currentTime < t) toca(c, part, q, t, dur, vel); }); // chegou tarde: esta não toca
+    if (b) toca(c, part, b, t, dur, vel);
+  }
+  function toca(c, part, b, t, dur, vel) {
     const src = AC.createBufferSource(), g = AC.createGain(), segura = SOPRO[part.i], fim = t + Math.min(2.6, dur);
-    src.buffer = sample(part.i, m); g.gain.value = vel; src.connect(g); g.connect(c.canais.get(part)); src.start(t);
+    src.buffer = b; g.gain.value = vel; src.connect(g); g.connect(c.canais.get(part)); src.start(t);
     if (segura) { g.gain.setValueAtTime(vel, fim); g.gain.setTargetAtTime(0, fim, 0.07); src.stop(fim + 0.5); }
     if (part.i === 'flute' && dur > 0.35) { src.playbackRate.setValueAtTime(0.966, t); src.playbackRate.linearRampToValueAtTime(1, t + 0.09); } // o sopro entra um pouco abaixo e sobe
   }
@@ -434,6 +469,10 @@ window.RoninMusica = (() => {
   function tick() {
     if (!cur || !AC) return;
     const now = AC.currentTime, sd = 60 / cur.T.bpm / 4;
+    if (cur.falta) { // começa quando as notas dos dois primeiros compassos chegaram, ou depois de um segundo e meio
+      if (vivo() && now - cur.desde < 1.5 && cur.falta.some((e) => !cache.has(e[0] + e[1]))) return;
+      cur.falta = null; cur.next = now + 0.06; for (const g of [cur.camadas[0].seco, cur.camadas[0].mol]) { g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(1, now + 0.8); }
+    }
     if (cur.next < now - 0.1 || !on) { cur.next = now + 0.05; if (!on) return; } // aba em segundo plano ou música desligada: não acumula notas
     while (cur.next < now + 0.18) {
       if (cur.T.once && cur.step >= cur.T.bars * (cur.T.passos || 16)) { cur = null; return; }
@@ -452,7 +491,7 @@ window.RoninMusica = (() => {
       vol = AC.createGain(); vol.gain.value = 0; vol.connect(dest);
       wet = AC.createGain(); wet.gain.value = 0.32; const cv = reverb(); wet.connect(cv); cv.connect(vol);
       timer = setInterval(tick, 25);
-      level();
+      level(); contrata();
     },
     play(name) {
       if (!AC || name === asked) return; // a cena pede a mesma faixa a cada quadro; vinhetas não se repetem
@@ -460,18 +499,17 @@ window.RoninMusica = (() => {
       if (cur) { const old = cur, nos = old.camadas.flatMap((q) => [q.seco, q.mol]); for (const g of nos) g.gain.setTargetAtTime(0, AC.currentTime, 0.35);
         setTimeout(() => { for (const g of nos) g.disconnect(); }, 2500); }
       cur = null; if (!name || !TRACKS[name]) return;
-      const c = execucao(name), b = c.camadas[0], ja = AC.currentTime; c.next = ja + 0.12;
-      for (const g of [b.seco, b.mol]) { g.gain.setValueAtTime(0, ja); g.gain.linearRampToValueAtTime(1, ja + 0.8); }
+      const c = execucao(name); c.desde = AC.currentTime; c.falta = notasDe(TRACKS[name], 2); prepara(name, true); prepara(name, true, 2);
       cur = c; tick();
     },
     intensity(v) { if (Math.abs(v - inten) > 0.01) { inten = v; level(); } },
     // clímax: 1 = estilo alto ou chefe ferido. Ao sair, a camada some aos poucos antes de parar de tocar
     climax(v) { if (v === clima) return; clima = v; level(); },
     prepara, tem: (n) => !!TRACKS[n],
-    // gera uma nota da fila; devolve quantas faltam
-    adianta() { const e = espera.shift(); if (e && AC) sample(e[0], e[1]); return espera.length; },
+    // sem trabalhador, gera uma nota da fila no próprio quadro. Devolve quantas faltam
+    adianta(ja) { if (vivo() && !ja) { despacha(); return espera.length + voando.size; } const e = espera.shift(); if (e && AC) sample(e[0], e[1]); return espera.length; },
     set(enabled, d = 1) { if (enabled !== on || d !== duck) { on = enabled; duck = d; level(); } },
-    state() { return { track: cur ? cur.name : null, on, inten, climax: clima, notes: cache.size, espera: espera.length }; },
+    state() { return { track: cur ? cur.name : null, on, inten, climax: clima, notes: cache.size, espera: espera.length + voando.size, fora: vivo(), tocando: !!cur && !cur.falta }; },
     // grava uma faixa fora do tempo real (prévias e testes): devolve o AudioBuffer renderizado
     // so = lista de instrumentos (ou de partes) que tocam; de = compasso inicial
     render(name, seconds, sr = 44100, { so, de = 0, cheio = true } = {}) {
@@ -481,8 +519,8 @@ window.RoninMusica = (() => {
       vol = off.createGain(); vol.gain.value = 0.45; vol.connect(comp);
       wet = off.createGain(); wet.gain.value = 0.32; const cv = reverb(); wet.connect(cv); cv.connect(vol);
       const c = execucao(name), sd = 60 / c.T.bpm / 4, P = c.T.passos || 16; if (so) c.T = Object.assign({}, c.T, { parts: c.T.parts.filter((q, k) => so.includes(q.i) || so.includes(k)) }); c.next = 0.05; c.step = de * P;
-      while (c.next < seconds - 0.3 && !(c.T.once && c.step >= c.T.bars * P)) { schedule(c, c.step, c.next); c.next += sd; c.step++; }
-      [AC, wet, vol, inten, clima] = saved;
+      agora = true; while (c.next < seconds - 0.3 && !(c.T.once && c.step >= c.T.bars * P)) { schedule(c, c.step, c.next); c.next += sd; c.step++; }
+      [AC, wet, vol, inten, clima] = saved; agora = false;
       return off.startRendering();
     },
   };
