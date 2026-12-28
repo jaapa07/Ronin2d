@@ -1,6 +1,6 @@
 // História original de Ronin do Véu, contada em conversas curtas (pode pular).
 // Falas: [quem, texto]. '@' = herói em campo, '@2' = segundo da equipe (ou o próprio herói),
-// 'itsu' e 'mei' = moradores da vila, '*' = narração, os demais = chefe da fase.
+// 'itsu' e 'mei' = moradores da vila, '*' = narração, os demais = chefe da fase. '@nome' no texto = nome do herói em campo.
 window.RoninHistoria = {
   1: {
     ini: [
@@ -103,6 +103,59 @@ window.RoninHistoria = {
       ['@', 'Uma, não. Vamos trazer uma nova toda noite.'],
       ['*', 'A Lanterna-Mãe voltou ao altar, o Véu se fechou, e o lago nunca mais ficou no escuro.'],
       ['*', 'Na vila, um velho ronin voltou a fazer a ronda. Desta vez, alguém deixou chá na porta.'],
+    ],
+  },
+  8: {
+    ini: [
+      ['*', 'O Véu se fechou. Mas, na manhã seguinte, ninguém na vila tinha reflexo na água.'],
+      ['mei', 'As pegadas começam na beira do lago e sobem a montanha. São os nossos pés, mas não fomos nós.'],
+      ['@', 'Então vamos buscar a gente de volta.'],
+    ],
+    chefe: [
+      ['reflexo', 'Você demorou. Eu sempre chego junto.'],
+      ['@', 'Esse rosto é meu.'],
+      ['reflexo', 'Emprestado. A vida inteira eu só fiz o que você fazia. Hoje quem começa sou eu.'],
+    ],
+    fim: [
+      ['reflexo', 'Quem me chamou não tem rosto nenhum. Ela pediu o nosso emprestado.'],
+      ['reflexo', 'Siga o barulho do martelo. E... cuide bem de mim.'],
+    ],
+  },
+  9: {
+    ini: [
+      ['@2', 'Um martelo batendo dentro do vulcão. Sem parar. Há quanto tempo?'],
+      ['itsu', 'Tetsudaruma. Pintaram um olho e pediram uma máscara. O segundo olho viria quando ela ficasse pronta.'],
+      ['@', 'E ninguém voltou para pintar.'],
+    ],
+    chefe: [
+      ['daruma', 'UM OLHO. UMA PROMESSA. MIL ANOS DE MARTELO.'],
+      ['@', 'A máscara já está pronta faz tempo!'],
+      ['daruma', 'ENTÃO POR QUE EU AINDA SÓ VEJO METADE?'],
+    ],
+    fim: [
+      ['*', '@nome molhou o dedo na fuligem e pintou o olho que faltava.'],
+      ['daruma', 'Ah. Então o mundo tem os dois lados.'],
+      ['daruma', 'A dona da máscara mora depois do céu. Vá pela cratera. Eu seguro o fogo.'],
+    ],
+  },
+  10: {
+    ini: [
+      ['*', 'Do outro lado do Véu há um palácio feito de tudo o que a vila esqueceu.'],
+      ['@2', 'As paredes estão olhando para a gente.'],
+      ['@', 'Estão é pedindo para serem olhadas.'],
+    ],
+    chefe: [
+      ['omote', 'Eu teci o Véu com as minhas mãos. Para fechar o último ponto, dei o meu rosto.'],
+      ['omote', 'Vocês acenderam lanternas para a noite. Nenhuma para mim.'],
+      ['@', 'Ninguém contou. A gente não sabia o seu nome.'],
+      ['omote', 'Nem eu sei mais. Por isso peguei o de vocês.'],
+    ],
+    fim: [
+      ['omote', 'Cansei de segurar o fio sozinha.'],
+      ['@', 'Então a gente segura junto. Uma noite cada um.'],
+      ['*', 'Os reflexos voltaram para a água.'],
+      ['*', 'E, desde então, toda noite alguém da vila acende uma lanterna com um rosto desenhado.'],
+      ['*', 'Nenhum rosto é igual ao outro. Omote diz que está escolhendo.'],
     ],
   },
 };

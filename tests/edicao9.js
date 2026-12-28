@@ -12,7 +12,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
 
   // ---- monstros: toda criatura tem quadros próprios, sólidos e que mudam ao longo do ciclo
   const mon = await p.evaluate(() => {
-    const M = V2.monstros, ruim = [], names = [...new Set(Object.values(V2.ETYPES).map((t) => t.s))].filter((n) => n !== 'e_selo');
+    const M = V2.monstros, ruim = [], names = [...new Set(Object.values(V2.ETYPES).filter((t) => !t.desenha || t.hop).map((t) => t.s))].filter((n) => n !== 'e_selo'); // quem tem desenho próprio é conferido em edicao10.js
     const px = (n, st, i) => { const f = M.frame(n, st, i), c = f.c || f.cv || f; return c.getContext('2d').getImageData(0, 0, c.width, c.height).data; };
     for (const n of names) for (const st of ['idle', 'walk', 'wind', 'atk', 'hurt']) {
       const N = M.FR[st], a = px(n, st, 0); let dif = 0, solid = 0; for (let i = 3; i < a.length; i += 4) if (a[i] > 200) solid++;
@@ -31,15 +31,15 @@ require('fs').mkdirSync(OUT, { recursive: true });
       const e = new V2.Enemy(k, 430); e.spawnT = 0; g.enemies.push(e); g.bossRef = e; e.form = form; e.phase2 = form > 1; if (form === 3) { e.hp = e.maxHp * 0.2; } else if (form === 2) e.hp = e.maxHp * 0.5; e.sigN = 99;
       let n = 0, aviso = 0; const T = [h, ...g.team]; const cura = () => T.forEach((q) => { q.hp = q.maxHp; });
       while (!(e.state === 'attack' && e.move === 'sig') && n++ < 700) { cura(); V2.tick(1); }
-      const d0 = g.dmgTaken; let t = 0, first = 0; while (e.state === 'attack' && t++ < 1200) { cura(); V2.tick(1); if (!first && (V2.warns.length || V2.hazards.length || V2.projs.length || g.darkTo)) aviso = 1; if (!first && g.dmgTaken > d0) first = t; }
+      const d0 = g.dmgTaken; let t = 0, first = 0; while (e.state === 'attack' && t++ < 1200) { cura(); V2.tick(1); if (!first && (V2.warns.length || V2.hazards.length || V2.projs.length || g.darkTo || e.olhar > 0 || e.corda)) aviso = 1; if (!first && g.dmgTaken > d0) first = t; }
       V2.tick(4);
       out[k + form] = { n, t, aviso, first, dano: Math.round(g.dmgTaken - d0), solto: !e.hide && !e.sink && !g.darkTo, y: Math.round(e.y - e.baseY), dentro: e.x >= 0 && e.x <= 640 };
     }
     return out;
   });
   const ruins = Object.entries(chefes).filter(([, r]) => r.n > 690 || r.t > 1190 || !r.aviso || !r.solto || Math.abs(r.y) > 60 || !r.dentro || (r.first && r.first < 30));
-  ok(Object.keys(chefes).length === 30 && !ruins.length, '10 chefes × 3 fases: golpe com aviso de pelo menos meio segundo e volta ao normal', ruins);
-  const perigo = Object.entries(chefes).filter(([, r]) => r.dano > 0).length; ok(perigo >= 24, 'parado, o herói apanha (' + perigo + ' de 30)', chefes);
+  ok(Object.keys(chefes).length === 39 && !ruins.length, '13 chefes × 3 fases: golpe com aviso de pelo menos meio segundo e volta ao normal', ruins);
+  const perigo = Object.entries(chefes).filter(([, r]) => r.dano > 0).length; ok(perigo >= 32, 'parado, o herói apanha (' + perigo + ' de 39)', chefes);
   // chefe derrotado no meio do golpe não deixa a tela escura nem perigos soltos
   const morto = await p.evaluate(() => {
     V2.start(1); const g = V2.game; g.waveDelay = 1e9; V2.tick(5); g.enemies.length = 0; g.locked = true; g.minX = 0; g.maxX = 640; const e = new V2.Enemy('shadow', 430); e.spawnT = 0; e.sigN = 99; g.enemies.push(e); g.bossRef = e; g.hero.inv = 1e9;
@@ -65,7 +65,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
     V2.setScene(V2.scenes.mapScene); V2.tick(3); V2.KP.ok = true; V2.tick(140); o.repete = !!V2.game.talk;
     V2.setScene(V2.scenes.mapScene); V2.tick(3); V2.KP.tag = true; V2.tick(1); V2.KP.ok = true; V2.tick(140); o.rever = !!V2.game.talk; V2.KP.pause = true; V2.tick(1); o.pulou = !V2.game.talk && !V2.scenes.stageScene.paused; return o;
   });
-  ok(hist.fases === 7 && !hist.longas.length && hist.abriu < 120 && hist.parou && hist.toques < 12 && hist.segue && !hist.repete && hist.rever && hist.pulou, 'conversas da história', hist);
+  ok(hist.fases === 10 && !hist.longas.length && hist.abriu < 120 && hist.parou && hist.toques < 12 && hist.segue && !hist.repete && hist.rever && hist.pulou, 'conversas da história', hist);
 
   // ---- controle: anda, ataca, pausa, menus; soltar o controle pausa a luta
   const pad = await p.evaluate(() => {

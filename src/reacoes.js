@@ -166,6 +166,7 @@ function update() {
   for (const a of raios) a.t++; raios = raios.filter((a) => a.t < 13);
   for (const p of pocas) {
     p.t++; if (p.gelo) { const h = G.hero; if (Math.abs(h.x - p.x) < p.r && h.y > GROUND - 6) h.lento = 8; }
+    else if (p.inimigo) { const h = G.hero; if (p.t > 12 && p.t % 34 === 0 && Math.abs(h.x - p.x) < p.r && h.y > GROUND - 6) h.hurt(p.dano * J.DIFF().dmg, h.x < p.x ? -1 : 1, 1, -3); }
     else if (p.t % 18 === 0) acerta(p.h, [p.x - p.r, GROUND - 26, p.r * 2, 30], { dmg: p.dmg, up: 0, kb: 0, big: 0 }, p.x);
     if (p.t % 4 === 0) J.parts.push({ x: p.x + rnd(-p.r, p.r) * 0.9, y: GROUND, vx: 0, vy: rnd(-1.6, -0.6), t: 0, life: 24, c: p.c[1], g: -0.01, sz: 2 });
   }

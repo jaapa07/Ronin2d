@@ -18,7 +18,8 @@ require('fs').mkdirSync(OUT, { recursive: true });
       let { h, e } = arena(k); const seen = new Set();
       for (let i = 0; i < 150; i++) { V2.KP.atk = i % 4 === 0; if (!V2.KP.atk) delete V2.KP.atk; V2.tick(1); if (h.move) seen.add(h.d.combo.indexOf(h.move)); }
       // o arremate sozinho, com e sem o efeito extra
-      const dano = (fin) => { let s = 0; for (let n = 0; n < 3; n++) { const q = arena(k, 'ogre'); q.e.x = 350; q.h.startMove(Object.assign({}, q.h.d.combo[3], { fin })); V2.step(60); s += 1e5 - q.e.hp; } return s / 3; };
+      const sorte = Math.random; const dano = (fin) => { let s = 0; for (let n = 0; n < 3; n++) { Math.random = () => 0.35 + n * 0.2; // sem crítico, para a comparação não depender da sorte
+         const q = arena(k, 'ogre'); q.e.x = 350; q.h.startMove(Object.assign({}, q.h.d.combo[3], { fin })); V2.step(60); s += 1e5 - q.e.hp; } Math.random = sorte; return s / 3; };
       return { golpes: [0, 1, 2, 3].every((i) => seen.has(i)), com: dano(h.d.combo[3].fin), sem: dano(null), fin: !!h.d.combo[3].fin };
     }, k);
     if (!r.golpes) curtos.push(k); if (!r.fin) semFin.push(k); if (r.com <= r.sem) nada.push([k, r]);
