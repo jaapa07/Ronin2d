@@ -24,7 +24,7 @@ const SRCS = { atlas: 'assets/atlas.png', atlas2: 'assets/atlas2.png', bg: 'asse
   atlas3: 'assets/atlas3.png', pano_lake: 'assets/pano_lake.png', pano_moon: 'assets/pano_moon.png',
   pano_a: 'assets/pano_a.png', pano_b: 'assets/pano_b.png', pano_c: 'assets/pano_c.png', pano_d: 'assets/pano_d.png', atlas4: 'assets/atlas4.png',
   c8_ceu: 'assets/c8_ceu.png', c8_meio: 'assets/c8_meio.png', c9_ceu: 'assets/c9_ceu.png', c9_meio: 'assets/c9_meio.png', c10_ceu: 'assets/c10_ceu.png', c10_meio: 'assets/c10_meio.png',
-  atlas5: 'assets/atlas5.png', torre_ceu: 'assets/torre_ceu.png', torre_lampioes: 'assets/torre_lampioes.png', torre_jardim: 'assets/torre_jardim.png', torre_sinos: 'assets/torre_sinos.png', torre_nuvens: 'assets/torre_nuvens.png', torre_veu: 'assets/torre_veu.png' };
+  atlas5: 'assets/atlas5.png', torre_ceu: 'assets/torre_ceu.png', torre_lampioes: 'assets/torre_lampioes.png', torre_jardim: 'assets/torre_jardim.png', torre_sinos: 'assets/torre_sinos.png', torre_nuvens: 'assets/torre_nuvens.png', torre_veu: 'assets/torre_veu.png', treino_sala: 'assets/treino_sala.png' };
 const IMG = {}, NIMG = Object.keys(SRCS).length;
 let poses, monstros;
 let loaded = 0, ATL = [], whites = [], tintCache = {};
@@ -211,7 +211,7 @@ addEventListener('keyup', (e) => { const a = KEYMAP[e.code]; if (a) K[a] = false
 
 // ------------------------------------------------------------ controle de videogame (padrão Xbox/PlayStation)
 let padMode = false, pad = null, padOff = false, padMenu = null, padRep = 0;
-const PADF = { 0: 'jump', 1: 'dash', 2: 'atk', 3: 'sp', 4: 'tag', 5: 'tech', 7: 'ult', 9: 'pause' };          // na luta
+const PADF = { 0: 'jump', 1: 'dash', 2: 'atk', 3: 'sp', 4: 'tag', 5: 'tech', 7: 'ult', 8: 'ok', 9: 'pause' }; // na luta (Select só vale na Sala de Treino)
 const PADM = { 0: 'ok', 1: 'pause', 2: 'tag', 3: 'tag', 4: 'sp', 5: 'ult', 9: 'ok' };                          // nos menus
 const PADT = Object.assign({}, PADM, { 0: 'atk' });                                                             // equipe: A marca, Start confirma
 const DIRS = ['left', 'right', 'up', 'down'];
@@ -276,7 +276,7 @@ function readCode(txt) {
     for (const k in o.up || {}) o.up[k] = clamp(Math.floor(o.up[k]) || 0, 0, DOJO_MAX);
     for (const k in o.best || {}) if (!obj(o.best[k])) delete o.best[k];
     if (Array.isArray(o.claimed) === false) delete o.claimed;
-    if ('torre' in o && !obj(o.torre)) delete o.torre; if (o.torre && !obj(o.torre.rec)) o.torre.rec = {}; if (!Array.isArray(o.trajes)) delete o.trajes;
+    if ('torre' in o && !obj(o.torre)) delete o.torre; if ('treino' in o && !obj(o.treino)) delete o.treino; if (o.torre && !obj(o.torre.rec)) o.torre.rec = {}; if (!Array.isArray(o.trajes)) delete o.trajes;
     const J = o.journey; for (const k of ['bag', 'secrets', 'badges', 'visits', 'seals']) if (!Array.isArray(J[k])) J[k] = k === 'bag' ? [0] : []; if (!obj(J.builds)) J.builds = {}; if (J.daily && !(obj(J.daily) && obj(J.daily.counts) && Array.isArray(J.daily.paid))) delete J.daily;
     return o;
   } catch (e) { return null; }
@@ -478,7 +478,7 @@ const KITS = {
       { dur: 32, act: [9, 15], box: [-10, -96, 100, 96], dmg: 30, kb: 7, up: -4, big: 1 }],
     launcher: { dur: 26, act: [7, 12], box: [0, -100, 72, 100], dmg: 16, kb: 1, up: -8.5, big: 1 },
     sweep: { dur: 24, act: [6, 12], box: [-20, -34, 110, 34], dmg: 16, kb: 4, up: -3.5, big: 1 },
-    air: { dur: 20, act: [5, 12], box: [-8, -84, 84, 84], dmg: 14, kb: 3, up: -2.5 },
+    air: { dur: 20, act: [5, 12], box: [-8, -84, 84, 84], dmg: 14, kb: 1.8, up: -2.5 }, // empurra pouco, para os três golpes encaixarem
   },
   brawler: {
     combo: [{ dur: 10, act: [2, 6], box: [0, -60, 46, 50], dmg: 7, kb: 1 }, { dur: 10, act: [2, 6], box: [0, -60, 48, 50], dmg: 7, kb: 1 },
@@ -573,7 +573,9 @@ function finisher(h, F) {
   const erupt = (px, w, m, set = new Set(), k = 1) => { addFx(E.ground, px, GROUND + 3, { sc: E.gs * k, life: 24, anchorBottom: 1, tint: E.tint }); return hitEnemies([px - w / 2, GROUND - 96, w, 96], h, m, set, 0, x); };
   const front = (r) => game.enemies.filter((e) => !e.dead && (e.x - x) * f > -16 && Math.abs(e.x - x) < r).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x));
   if (F.k === 'wave') for (let i = 0; i < F.n; i++) later(3 + i * 5, () => { for (const s of F.both ? [f, -f] : [f]) erupt(x + s * (76 + i * 46), F.w || 52, M(), new Set(), F.w ? 1.25 : 1); shake(F.w ? 4 : 2, 6); });
-  if (F.k === 'rise') { const t = front(120)[0]; if (erupt(t ? t.x : x + f * 56, 70, M({ kb: 0.5, up: F.up || -8 }), new Set(), 1.3) && F.heal) mend(h, F.heal); }
+  if (F.k === 'rise') { // quem arremata com o próprio corpo ergue o alvo logo depois do golpe, senão o impacto anularia a subida
+    const sobe = () => { const t = front(120)[0]; if (erupt(t ? t.x : x + f * 56, 70, M({ kb: 0.5, up: F.up || -8 }), new Set(), 1.3) && F.heal) mend(h, F.heal); }; if (h.d.combo[3].box) later(4, sobe); else sobe();
+  }
   if (F.k === 'step') { // surge do outro lado do alvo e corta pelas costas
     const t = front(130)[0]; if (t) { addFx(null, x, h.y, { life: 16, flip: f < 0, ghost: 1, echo: [h.d, ...poseFrame(h)] }); burst(x, h.y - 30, ELEM[h.d.elem], 10, 3); h.x = clamp(t.x + f * 34, game.minX + 12, game.maxX - 12); h.face = -f; h.inv = Math.max(h.inv, 12); addFx(E.spark, t.x, t.y - 34, { sc: 0.6, life: 14 }); hitEnemies([h.x - 60, h.y - 90, 120, 92], h, M({ up: -4 }), new Set(), -f); }
   }
@@ -638,8 +640,10 @@ function preparaFase(st) {
 // ---- progresso: estatísticas, desafios e heróis desbloqueáveis
 const BASE_HEROES = ['ren', 'yuki', 'kuro'];
 const ST = () => save.stats || (save.stats = {});
-const stat = (k, v = 1) => { const S = ST(); S[k] = (S[k] || 0) + v; };
-const statMax = (k, v) => { const S = ST(); if (v > (S[k] || 0)) S[k] = v; };
+// no treino nada conta para missões e desafios, a não ser as próprias provas
+const noTreino = () => scene === stageScene && !!game && !!game.stage.treino;
+const stat = (k, v = 1) => { if (noTreino() && k !== 'provas') return; const S = ST(); S[k] = (S[k] || 0) + v; };
+const statMax = (k, v) => { if (noTreino()) return; const S = ST(); if (v > (S[k] || 0)) S[k] = v; };
 const cleared = (id) => (save.best[id] ? 1 : 0);
 const ranksS = () => Object.entries(save.best).filter(([k, b]) => k !== '99' && b.rank === 'S').length;
 const CHALLENGES = [
@@ -676,6 +680,8 @@ const CHALLENGES = [
   { gold: 600, txt: 'Chegue ao andar 16 da Torre do Véu', p: () => [ST().torre || 0, 16] },
   { gold: 1500, txt: 'Vença a Torre do Véu (andar 25)', p: () => [ST().torres || 0, 1] },
   { gold: 400, txt: 'Junte 20 relíquias, em quantas subidas quiser', p: () => [ST().reliquias || 0, 20] },
+  { gold: 200, txt: 'Vença 10 provas na Sala de Treino (Dojo)', p: () => [ST().provas || 0, 10] },
+  { gold: 700, txt: 'Vença 50 provas na Sala de Treino', p: () => [ST().provas || 0, 50] },
 ];
 const heroOpen = (k) => (save.heroes || BASE_HEROES).includes(k);
 const chDone = (c, i) => (c.hero ? heroOpen(c.hero) : (save.claimed || []).includes(i));
@@ -859,7 +865,7 @@ function technique(h){
     pop(h.x,h.y-85,h.lv<3?'Libera no nível 3':Math.ceil(h.techCd/60)+' s','#ffd383');return;
   }
   const d=h.d,k=d.key,f=h.face,x=h.x,el=d.elem,col=ELEM[el],v=EFX[el]||EFX.fogo;
-  h.techCd=Math.round((h.lv===20?300:540)*(1-bonus(d,2)/100-(has(d,8)?.2:0)));h.powerCast=true;h.gid='E';h.inv=Math.max(h.inv,21);
+  h.techCd=Math.round((h.lv===20?300:540)*(1-bonus(d,2)/100-(has(d,8)?.2:0)));h.powerCast=true;h.gid='E';lance(h,'e');h.inv=Math.max(h.inv,21);
   pop(x,h.y-94,techniques[k][0],col,true);play('charge');
   h.cast(26,6,()=>{
     play('impact',.85);
@@ -971,7 +977,7 @@ class Hero {
   }
   parry() {
     if(this.lv>=5)this.hp=Math.min(this.maxHp,this.hp+6);
-    this.inv = 24; this.sp = Math.min(100, this.sp + 15); this.lastParry = game.frame; stat('parry'); RX.estiloDe('aparo', 9);
+    this.inv = 24; this.sp = Math.min(100, this.sp + 15); this.lastParry = game.frame; lance(this, 'aparo'); stat('parry'); RX.estiloDe('aparo', 9);
     pop(this.x, this.y - 92, 'APARADO!', '#ffffff', true); if (!play('parry')) sfx('big'); play('light', 0.6, 1.3); buzz(25, 0.45); flashScreen = 6; flashColor = '#cfe8ff';
     addFx('v_circle', this.x + this.face * 14, this.y - 36, { sc: 0.5, life: 18, grow: 0.8 });
     addFx('v_spark2', this.x + this.face * 18, this.y - 40, { sc: 0.6, life: 16 });
@@ -988,7 +994,7 @@ class Hero {
   }
   perfectDodge() {
     if(this.lv>=5)this.hp=Math.min(this.maxHp,this.hp+6);
-    this.pdCd = 60; stat('pdodge'); RX.estiloDe('esquiva', 8); this.inv = Math.max(this.inv, 30); this.counter = 90; this.sp = Math.min(100, this.sp + 10);
+    this.pdCd = 60; lance(this, 'esquiva'); stat('pdodge'); RX.estiloDe('esquiva', 8); this.inv = Math.max(this.inv, 30); this.counter = 90; this.sp = Math.min(100, this.sp + 10);
     pop(this.x, this.y - 92, 'ESQUIVA PERFEITA!', '#9ff0ff', true); sfx('magic'); play('impact', 0.5, 1.4);
     slowmo = Math.max(slowmo, 50);
     if (rl('sombra')) { const x = this.x, h = this; addFx(this.frame(), x, this.y, { life: 30, flip: this.face < 0, add: false, ghost: 1, echo: [this.d, ...poseFrame(this)] }); later(26, () => { addFx('v_burst_b', x, GROUND - 34, { sc: 1, life: 20 }); burst(x, GROUND - 34, '#b06bff', 24, 5); play('boom', 0.7, 1.2); hitEnemies([x - 80, GROUND - 110, 160, 112], h, { dmg: 46, kb: 4, up: -6, big: 1 }, new Set(), 0, x); }); }
@@ -1009,7 +1015,7 @@ class Hero {
     this.startMove(m); if (m.hop) this.vy = m.hop; if (m.push) { this.vx = this.face * m.push; this.vy = Math.min(this.vy, -1); }
   }
   startMove(m) {
-    this.moveN = (this.moveN || 0) + 1; this.gid = m.gid ||= 'g' + ++nGolpe;
+    lance(this, null, m); this.moveN = (this.moveN || 0) + 1; this.gid = m.gid ||= 'g' + ++nGolpe;
     this.state = 'atk'; this.move = m; this.t = 0; this.hitSet = new Set(); this.hitN = 0;
     if (m.shot) sfx('magic');
     else if (!play(m.big || m.charged || m.dive ? 'swingH' : 'swing', m.charged ? 1.2 : 1, m.charged ? 0.88 : undefined)) sfx('slash');
@@ -1081,6 +1087,19 @@ class Hero {
     // Depois que o golpe passa, a esquiva já cancela a recuperação.
     if (this.state === 'atk' && KP.dash && this.dashCd === 0 && this.move && this.t > this.move.act[1] && !this.move.dive) { this.state = this.air ? 'jump' : 'idle'; this.move = null; this.nextStrike = 0; can = true; }
     // Guarda a esquiva até a recuperação do golpe atual.
+    // X, E e C também emendam: apertados no meio de um golpe, saem assim que ele passa
+    if (this.state === 'atk' && this.move && !this.move.dive) {
+      if (KP.sp && !K.down) { if (this.sp >= d.special.cost) this.emenda = { k: 'sp', t: game.time + 26, up: K.up }; else pop(this.x, this.y - 80, 'SP!', '#7fb2ff'); }
+      else if (KP.tech && this.lv >= 3 && !this.techCd) this.emenda = { k: 'tech', t: game.time + 26 };
+      else if (KP.ult && this.sp >= 100) this.emenda = { k: 'ult', t: game.time + 26 };
+      const q = this.emenda;
+      if (q && q.t >= game.time && this.t > this.move.act[1]) {
+        this.emenda = null; this.move = null; this.nextStrike = 0; this.state = this.air ? 'jump' : 'idle'; this.comboT = Math.max(this.comboT, 60);
+        if (mv && !this.air) this.face = mv;
+        if (q.k === 'sp') this.special(q.up || K.up); else if (q.k === 'tech') technique(this); else this.ultimate();
+        this.physics(); return;
+      }
+    }
     if(this.state==='atk' && KP.dash && this.dashCd===0){
       this.dashUntil=game.time+Math.min(24,this.move.dur-this.t+2);
       this.nextStrike=0;
@@ -1100,7 +1119,7 @@ class Hero {
         sfx('jump'); if (this.jumps >= 2) burst(this.x, this.y, '#cfe8ff', 6, 2);
       }
       if (KP.dash && this.dashCd === 0) {
-        this.state = 'dash'; this.t = 0; this.inv = 14; event6('dodge');this.dashCd = has(d,4)?26:36; if (mv) this.face = mv; play('dash');
+        this.state = 'dash'; this.t = 0; this.inv = 14; lance(this, 'dash'); event6('dodge');this.dashCd = has(d,4)?26:36; if (mv) this.face = mv; play('dash');
         burst(this.x, this.y - 10, '#ffffff', 5, 2);
       } else if (KP.atk) {
         if (this.air && K.down) { this.startMove(DIVE); stat('dives'); }
@@ -1249,7 +1268,7 @@ class Hero {
   }
   cast(dur, at, fn) { this.castSfx = this.impactNext; this.impactNext = 0; this.state = 'cast'; this.t = 0; this.castDur = dur; this.castAt = at; this.castFn = fn; this.vx = 0; }
   meditate() {
-    this.powerCast=false;
+    lance(this, 'med'); this.powerCast=false;
     this.sp -= custoMed();
     this.cast(30, 6, () => {
       const h = Math.min(this.maxHp - this.hp, rl('rosario') ? 50 : 35); this.hp += h;
@@ -1258,10 +1277,10 @@ class Hero {
       pop(this.x, this.y - 84, '+' + h, '#7dff8a'); sfx('magic');
     });
   }
-  special() {
+  special(seta = K.up) {
     this.powerCast=false;event6('casts');
     const d = this.d, f = this.face;
-    const up = K.up && !this.air, sky = this.air && !['heal', 'fury'].includes(d.special.kind); this.gid = up ? 'X↑' : sky ? 'Xar' : 'X';
+    const up = seta && !this.air, sky = this.air && !['heal', 'fury'].includes(d.special.kind); this.gid = up ? 'X↑' : sky ? 'Xar' : 'X'; lance(this, up ? 'xup' : sky ? 'xar' : 'x');
     if (up || sky) { // ↑X pilar do elemento · X no ar: rajada para baixo
       const E = EFX[d.elem] || EFX.fogo; this.sp -= d.special.cost; play('charge'); this.impactNext = 1;
       pop(this.x, this.y - 96, up ? '↑ Pilar · ' + ELEM_NOME[d.elem] : 'Rajada aérea', ELEM[d.elem]);
@@ -1286,7 +1305,7 @@ class Hero {
     });
   }
   ultimate() {
-    this.powerCast=true; this.gid = 'C';
+    this.powerCast=true; this.gid = 'C'; lance(this, 'c');
     const d = this.d, f = this.face;
     this.sp = 0; this.inv = 80; play('charge', 1.1, 0.85); this.impactNext = 1.3;
     showBanner(d.ult.nome, d.nome + ' — Golpe Máximo', ELEM[d.elem], 90);
@@ -2692,6 +2711,9 @@ function newGame(stage, diff, defs) {
 }
 function stageBanner(st) { showBanner(st.nome, st.sub, '#ffd24a', 130); }
 
+// conta à fase qual golpe saiu: 'x', 'e', 'q'… ou o próprio golpe em m
+function lance(h, id, m) { const st = game.stage; if (st.lance && !(m && game.naTroca)) st.lance(h, id, m); }
+
 function tagSwap(dirn = 1) {
   if (game.tagCd > 0) return;
   const n = game.team.length;
@@ -2704,7 +2726,7 @@ function tagSwap(dirn = 1) {
     if(!old.dead)event6('tag');game.heroIdx = idx; game.hero = h; game.tagCd = bl('jura') ? 45 : 90; if (bl('jura')) h.counter = 60; if (rl('fio')) { const c = Math.min(h.maxHp - h.hp, Math.ceil(h.maxHp * 0.05)); if (c > 0) { h.hp += c; pop(h.x + 18, h.y - 74, '+' + Math.round(c), '#ff8a9a'); } h.sp = Math.min(100, h.sp + 8); }
     addFx('v_burst_b', h.x, h.y - 36, { sc: 0.5, life: 16 });
     // golpe de entrada
-    h.startMove(h.d.combo[3]); h.combo = 0;
+    lance(h, 'q'); game.naTroca = 1; h.startMove(h.d.combo[3]); game.naTroca = 0; h.combo = 0;
     pop(h.x, h.y - 90, h.d.nome + '!', ELEM[h.d.elem]);
     return;
   }
@@ -2717,7 +2739,7 @@ function callAssist() {
   if (!mates.length) return;
   const m = mates[(game.assistN = (game.assistN || 0) + 1) % mates.length], d = m.d, f = hr.face;
   const E = EFX[d.elem] || EFX.fogo, col = ELEM[d.elem];
-  game.assistCd = Math.round(420 * (1 - 0.25 * bl('jura')) * (rl('tambor') ? 0.5 : 1)); stat('assists');
+  game.assistCd = Math.round(420 * (1 - 0.25 * bl('jura')) * (rl('tambor') ? 0.5 : 1)); stat('assists'); lance(m, 'ajuda');
   const sx = hr.x - f * 30, fr = d.fr ? (d.fr.atk || d.fr.idle)[0] : d.s + '_atk2';
   const a = addFx(fr, sx, GROUND, { life: 34, flip: f < 0, add: false, vx: f * 3.2 });
   a.solid = 1; a.assistHero=d;
@@ -2890,6 +2912,7 @@ function missions(){
  const a=today();return [0,1,2].map(i=>taskPool[i+3*((a.day+i)%3)]);
 }
 function event6(k,n=1){
+ if(noTreino())return;
  const a=today(),v=a.counts[k]||0;
  a.counts[k]=k==='combo'?Math.max(n,v):v+n;
  const row=missions().find(r=>r[0]===k);
@@ -2971,6 +2994,8 @@ function wrapText(t,x,y,maxW,size,color,lh=size*1.3){
  const y0=y-(lines.length-1)*lh/2;
  lines.forEach((l,i)=>text(l,x,y0+i*lh,size,color,null,'left'));
 }
+// quantas linhas o texto ocupa nessa largura
+function quebras(t,maxW,size){ctx.font='bold '+size+'px "Trebuchet MS", Verdana, sans-serif';let n=1,l='';for(const w of String(t).split(' ')){const q=l?l+' '+w:w;if(ctx.measureText(q).width>maxW&&l){n++;l=w;}else l=q;}return n;}
 // dica de controles no rodapé
 function hint(t,x=W/2,y=347){text(kn(t),x,y,9,'#a9a2c4',null);}
 // Fundo dos menus: desenhado uma vez cobrindo o canvas inteiro (sem faixas laterais nem emendas).
@@ -3705,8 +3730,10 @@ const dojoScene = {
   bg() { return [this.t * 0.3, null]; },
   // em pé: linhas mais altas e estreitas (x 20..404), como nas missões
   rowY(i) { return PORT ? 98 + i * 60 : 112 + i * 50; },
-  port() { return [HEAD, [[0, 44, 420, 300]]]; },
+  port() { return [HEAD, [[0, 44, 420, 304]]]; },
   enter() { this.t = 0; this.msg = null; },
+  treino: () => (PORT ? [20, 312, 384, 32] : [W / 2 - 230, 308, 300, 30]), // botão da Sala de Treino
+  volta: () => [W / 2 + 80, 308, 150, 30],
   buy(i) {
     const o = DOJO[i], U = UPG(), lv = U[o.k];
     if (lv >= DOJO_MAX) { this.msg = ['Já está no máximo', '#aab']; sfx('ui'); return; }
@@ -3717,7 +3744,7 @@ const dojoScene = {
   },
   update() {
     this.t++;
-    const n = DOJO.length + 1;
+    const n = DOJO.length + (PORT ? 1 : 2), em = ([a, b, w, h]) => KP.tap && KP.tap[0] > a && KP.tap[0] < a + w && KP.tap[1] > b - 3 && KP.tap[1] < b + h + 3;
     if (KP.up) { this.sel = (this.sel + n - 1) % n; sfx('ui'); }
     if (KP.down) { this.sel = (this.sel + 1) % n; sfx('ui'); }
     if (KP.pause || KP.sp) { setScene(titleScene); return; }
@@ -3725,9 +3752,9 @@ const dojoScene = {
       const [x, y] = KP.tap;
       if (x < 100 && y < 45) { setScene(titleScene); return; }
       DOJO.forEach((o, i) => { if (Math.abs(y - this.rowY(i)) < (PORT ? 28 : 22) && (PORT ? x > 20 && x < 404 : Math.abs(x - W / 2) < 230)) { this.sel = i; KP.ok = true; } });
-      if (!PORT && Math.abs(y - 322) < 14 && Math.abs(x - W / 2) < 80) { this.sel = DOJO.length; KP.ok = true; }
+      if (em(this.treino())) { this.sel = DOJO.length; KP.ok = true; } else if (!PORT && em(this.volta())) { this.sel = DOJO.length + 1; KP.ok = true; }
     }
-    if (KP.ok || KP.atk || KP.jump) { if (this.sel === DOJO.length) setScene(titleScene); else this.buy(this.sel); }
+    if (KP.ok || KP.atk || KP.jump) { if (this.sel === DOJO.length) { sfx('ui'); passagem(() => TREINO.abre('f')); } else if (this.sel > DOJO.length) setScene(titleScene); else this.buy(this.sel); }
   },
   draw() {
     drawBackdrop(this.t * 0.3, null);
@@ -3751,9 +3778,9 @@ const dojoScene = {
       if (max) text('MÁX', px, y, 12, '#7dff8a', null);
       else { card(px - 44, y - 13, 88, 26, { gold: can, dim: !can, r: 13 }); text(cost + ' ouro', px, y + 1, 11, can ? '#3b1420' : '#8e8399', null); }
     });
-    const sb = this.sel === DOJO.length;
-    if (!PORT) { card(W / 2 - 70, 310, 140, 26, { sel: sb, r: 13 }); text('Voltar', W / 2, 323, 12, sb ? '#ffe3a6' : '#e9e3f8', null); }
-    if (this.msg) text(this.msg[0], PORT ? 24 : W / 2, PORT ? this.rowY(DOJO.length) - 12 : 292, 11, this.msg[1], null, PORT ? 'left' : 'center');
+    { const [a, b, w, h] = this.treino(), s = this.sel === DOJO.length; card(a, b, w, h, { primary: true, sel: s, r: h / 2 }); TREINO.desenhaFaixa(a + 34, b + h / 2 - 2, TREINO.FAIXAS[TREINO.faixa()][1], 0.55); text('Sala de Treino', a + 64, b + h / 2 + 1, 13, '#fff4dc', null, 'left'); text(TREINO.total() + ' de ' + TREINO.MAX + ' provas', a + w - 16, b + h / 2 + 1, 10, '#ffe2ab', null, 'right'); }
+    if (!PORT) { const [a, b, w, h] = this.volta(), s = this.sel > DOJO.length; card(a, b, w, h, { sel: s, r: h / 2 }); text('Voltar', a + w / 2, b + h / 2 + 1, 12, s ? '#ffe3a6' : '#e9e3f8', null); }
+    if (this.msg) text(this.msg[0], PORT ? 24 : W / 2, PORT ? 72 : 296, 11, this.msg[1], null, PORT ? 'left' : 'center');
     if (!PORT) hint(touchMode ? 'Toque numa melhoria para comprar' : '↑↓ escolher · Z/Enter comprar · Esc voltar');
   },
 };
@@ -4070,9 +4097,23 @@ const mapScene = {
   },
 };
 
+// sair ou recomeçar no meio também guarda o que a Arena rendeu; o recorde é a maior onda
+function fechaArena() {
+  if (!game.stage.endless || game.stage.torre || game.stage.treino || game.contou) return; game.contou = 1; save.gold += game.gold;
+  const b = save.best[99] || {}, n = Math.max(game.wave, parseInt(String(b.rank || '').replace(/\D/g, ''), 10) || 0); save.best[99] = { rank: 'Onda ' + n, score: Math.max(game.score, b.score || 0) }; persist();
+}
+function recomeca() { fechaArena(); const st = game.story; newGame(game.stage, game.diff, game.team.map((h) => h.d)); game.story = st; setScene(stageScene); }
 const stageScene = {
   paused: false,
   enter() { this.paused = this.moves = false; },
+  // itens da pausa: [rótulo, ação]; a fase pode pôr os seus (menu) e o próprio jeito de sair (saida)
+  opcoes() {
+    const st = game.stage, L = [['Continuar', () => { this.paused = false; }], ['Golpes', () => { this.moves = true; }]];
+    if (st.menu) L.push(...st.menu(this)); else if (!st.torre) L.push([st.endless ? 'Recomeçar a Arena' : 'Recomeçar a fase', () => passagem(recomeca)]);
+    L.push(['Efeitos  ·  ' + (save.calm ? 'Reduzidos' : 'Completos'), () => { save.calm = !save.calm; persist(); }], ['Som  ·  ' + (save.mute ? 'Desligado' : 'Ligado'), () => { save.mute = !save.mute; persist(); }],
+      [st.sair || 'Sair para o título', () => { if (st.saida) st.saida(); else { fechaArena(); setScene(titleScene); } }]); return L;
+  },
+  passoMenu: (n) => (n < 6 ? [98, 29] : n < 7 ? [94, 25] : [90, 22]),
   update() {
     if (game.talk && !this.paused) { updateTalk(); return; }
     if (KP.pause) {
@@ -4087,22 +4128,17 @@ const stageScene = {
       return;
     }
     if (this.paused) {
-      if(KP.up||KP.down)this.choice=(this.choice+(KP.up?4:1))%5;
-      if(KP.tap){
-        const [x,y]=KP.tap, i=Math.round((y-98)/29);
-        if(Math.abs(x-320)<122 && i>=0 && i<5){this.choice=i;KP.ok=true;}
+      const L = this.opcoes(), n = L.length;
+      if (KP.up || KP.down) this.choice = (this.choice + (KP.up ? n - 1 : 1)) % n;
+      if (KP.tap) {
+        const [x, y] = KP.tap, [y0, h] = this.passoMenu(n), i = Math.round((y - y0) / h);
+        if (Math.abs(x - 320) < 122 && i >= 0 && i < n) { this.choice = i; KP.ok = true; }
       }
-      if(KP.ok||KP.atk){
-        if(this.choice===0)this.paused=false;
-        if(this.choice===1)this.moves=true;
-        if(this.choice===2){save.calm=!save.calm;persist();}
-        if(this.choice===3){save.mute=!save.mute;persist();}
-        if(this.choice===4)setScene(titleScene);
-        sfx('ui');
-      }
+      if (KP.ok || KP.atk) { sfx('ui'); L[Math.min(this.choice, n - 1)][1](); }
       return;
     }
     if (game.pick) { updatePick(); return; }
+    if (game.stage.entradas) game.stage.entradas(game);
     game.frame++; zoomP *= 0.94;
     if (shakeT > 0 && --shakeT === 0) shakeA = 0;
     if (flashScreen > 0) flashScreen--;
@@ -4242,11 +4278,12 @@ const stageScene = {
       if (this.moves) { if (!PORT) movesView.draw(); return; }
       card(186,18,268,228,{dim:true,border:'#ffd27c55',r:12});
       title('PAUSA',320,42,23,'#ffe2ab');
-      text(game.stage.nome+'   /   '+DIFFS[game.diff].nome,320,68,11,'#d1cbff');
-      ['Continuar','Golpes','Efeitos  ·  '+(save.calm?'Reduzidos':'Completos'),'Som  ·  '+(save.mute?'Desligado':'Ligado'),game.stage.sair||'Sair para o título'].forEach((label,i)=>{
-        const y=98+i*29,sel=i===this.choice;
-        card(198,y-13,244,26,{primary:i===0,sel,r:13});
-        text(label,320,y+1,13,sel||i===0?'#fff4dc':'#eee',null);
+      text(game.stage.treino?game.stage.nome:game.stage.nome+'   /   '+DIFFS[game.diff].nome,320,68,11,'#d1cbff');
+      const L=this.opcoes(),[y0,passo]=this.passoMenu(L.length),h=passo-3;
+      L.forEach(([label],i)=>{
+        const y=y0+i*passo,sel=i===this.choice;
+        card(198,y-h/2,244,h,{primary:i===0,sel,r:h/2});
+        text(label,320,y+1,passo<25?12:13,sel||i===0?'#fff4dc':'#eee',null);
       });
       const ML = [
         'Z golpe · ↑ ↓ → ← com Z mudam o golpe, solto ou no combo · veja todos em Golpes', 'X especial · ↓X meditar · C golpe máximo (SP 100)',
@@ -4335,8 +4372,7 @@ const overScene = {
     if (KP.up || KP.down) this.sel ^= 1;
     if (KP.ok || KP.atk) {
       if (game.stage.adeus) { game.stage.adeus(this.sel); return; }
-      if (game.stage.endless) { save.gold += game.gold; save.best[99] = { rank: 'Onda ' + game.wave, score: Math.max(game.score, (save.best[99] || {}).score || 0) }; persist(); }
-      const q = this.sel; passagem(() => { if (q === 0) { const st = game.story; newGame(game.stage, game.diff); game.story = st; setScene(stageScene); } else setScene(titleScene); });
+      fechaArena(); const q = this.sel; passagem(() => { if (q === 0) recomeca(); else setScene(titleScene); });
     }
   },
   draw() {
@@ -4569,10 +4605,10 @@ function drawPortraitHUD() {
   }
   const g = game, n = g.stage.endless ? 0 : g.stage.zones.length;
   ctx.fillStyle = '#0b0920'; ctx.fillRect(0, 0, CW, OY);
-  iconFit('i_coin', 24, 21, 22); text(String(g.gold), 42, 22, 19, '#ffd24a', null, 'left');
+  iconFit('i_coin', 24, 21, 22); text(String(g.stage.treino ? save.gold : g.gold), 42, 22, 19, '#ffd24a', null, 'left');
   for (let i = 0; i < n; i++) { ctx.fillStyle = i < g.zone ? '#81f5ba' : i === g.zone ? '#ffd47a' : '#4c4466'; ctx.fillRect(CW / 2 - 90 + i * 180 / n, 18, 180 / n - 6, 8); }
   if (!n) { text(g.stage.rotulo ? g.stage.rotulo() : 'Onda ' + g.wave, CW / 2, 20, 20, '#7fd4ff', null); hudPips(CW / 2 - 45, 34, 94, 5); }
-  text(String(g.score).padStart(7, '0'), CW - 14, 22, 20, '#fff', null, 'right');
+  if (!g.stage.treino) text(String(g.score).padStart(7, '0'), CW - 14, 22, 20, '#fff', null, 'right');
   ctx.save(); ctx.translate(4, 38); ctx.scale(1.96, 1.96); hudLeft(); ctx.restore();
   ctx.save(); ctx.translate(CW - 14, -72); ctx.scale(2, 2); hudBoons(0, 4); ctx.restore();
 }
@@ -4633,8 +4669,8 @@ function hudRight(rx) {
       ctx.fillRect(rx-70+i*70/n,46,70/n-3,4);
     }
   }
-  text(String(game.score).padStart(7, '0'), rx, 14, 13, '#fff', null, 'right');
-  text(String(game.gold), rx, 32, 12, '#ffd24a', null, 'right'); iconFit('i_coin', rx - ctx.measureText(String(game.gold)).width - 11, 31, 14);
+  const ouro = String(game.stage.treino ? save.gold : game.gold); text(game.stage.treino ? 'SALA DE TREINO' : String(game.score).padStart(7, '0'), rx, 14, game.stage.treino ? 11 : 13, game.stage.treino ? '#ffe2ab' : '#fff', null, 'right');
+  text(ouro, rx, 32, 12, '#ffd24a', null, 'right'); iconFit('i_coin', rx - ctx.measureText(ouro).width - 11, 31, 14);
   hudBoons(rx);
   if (game.stage.endless) { const t = game.stage.rotulo ? game.stage.rotulo() : 'Onda ' + game.wave; text(t, rx, 48, 11, '#7fd4ff', null, 'right'); hudPips(rx - ctx.measureText(t).width - 44, 46, 38, 4); }
 }
@@ -4661,12 +4697,13 @@ function hudGame() {
     ctx.fillStyle=e.T.boss?'#ff5050':e.af?AFFIX[e.af].c:'#ffd27c';ctx.beginPath();ctx.moveTo(ex+f*6,ey);ctx.lineTo(ex-f*4,ey-6);ctx.lineTo(ex-f*4,ey+6);ctx.fill();
   }
   // combo
+  const cy = game.stage.treino && PORT ? 74 : 0; // em pé, o painel da prova ocupa o alto
   if (game.combo >= 2) {
     const s = 14 + Math.min(10, game.combo / 5);
-    text(game.combo + ' HITS', W - 18, 92, s, '#ffd24a', '#4a1000', 'right');
-    bar(W - 90, 104, 72, 3, game.comboT / 120, '#ffd24a');
+    text(game.combo + ' HITS', W - 18, 92 + cy, s, '#ffd24a', '#4a1000', 'right');
+    bar(W - 90, 104 + cy, 72, 3, game.comboT / 120, '#ffd24a');
   }
-  if (!game.done) RX.hud(W - 18, 126);
+  if (!game.done) RX.hud(W - 18, 126 + cy);
   // chefe
   const b = game.bossRef;
   if (b && !b.dead && !stageScene.paused) {
@@ -4830,7 +4867,7 @@ const J = {
   nome(x, y, txt, c) { pops.push({ x, y, txt, c, t: 0, sz: 15 }); }, freio(n) { hitstop = Math.max(hitstop, n); }, lento(n) { slowmo = Math.max(slowmo, n); }, clarao(n, c) { flashScreen = n; flashColor = c; },
   // para a Torre: trocar de sala, abrir escolhas, reaproveitar ondas e objetivos
   limpaCena, newGame, setScene, passagem, openPick, takeBoon, rl, vidaTotal, onda: spawnWave, startObj, objTick, endObj, addKeg, preparaTipo, checkUnlocks, drawPort, drawBackdrop, menuHead, hint, veil, HEAD, DIFFS, drawLock, familia: (h) => RX.familia(h.d.elem),
-  cenas: () => ({ mapScene, titleScene, stageScene, overScene, resultScene, teamScene }), equipe: () => teamDefs(), get BOON_MAX() { return BOON_MAX; }, escuro(v) { game.darkTo = v; }, calaAvisos() { if (banner && banner.t > 12) banner = null; if (game.call && game.call.t > 12) game.call = null; }, get pausado() { return stageScene.paused; }, get touches() { return touches; },
+  cenas: () => ({ mapScene, titleScene, stageScene, overScene, resultScene, teamScene, dojoScene }), ARROW, RUSH, CHARGED, DIVE, techniques, kn, quebras, get travado() { return hitstop > 0; }, get padMode() { return padMode; }, equipe: () => teamDefs(), get BOON_MAX() { return BOON_MAX; }, escuro(v) { game.darkTo = v; }, calaAvisos() { if (banner && banner.t > 12) banner = null; if (game.call && game.call.t > 12) game.call = null; }, get pausado() { return stageScene.paused; }, get touches() { return touches; },
   // toque no mundo da luta: { x, y } na tela da luta e wx na posição do cenário
   toque() { const q = KP.tapC; if (!q) return null; if (!PORT) return { x: q[0], y: q[1], wx: q[0] + camX - OX }; const k = CW / VP, y = (q[1] - OY) / k; return y < 0 || y > H ? null : { x: q[0] / k, y, wx: q[0] / k + camX + Math.round(pan) }; },
   reforco: extra, quadro: poseFrame, nivel: (d) => progress(d).lv, veste, seta: arrowIcon, fundo: drawBackdrop, get CW() { return CW; }, get CH() { return CH; },
@@ -4840,6 +4877,7 @@ const J = {
 const RX = window.RoninReacoes(J), TQ = window.RoninTruques(Object.assign(Object.create(J), { anel: RX.anel, raio: RX.raio, poca: RX.poca }));
 const J3 = Object.assign(Object.create(J), { RX, TQ }), CH3 = window.RoninChefes3(J3), C3 = window.RoninCapitulo3(J3); // Capítulo 3: entram em ETYPES, SIG, OBJ, forms e STAGES
 const TR = window.RoninTorre(Object.assign(Object.create(J3), { CH3, C3 })); MODOS.unshift(TR.modo);
+const TREINO = window.RoninTreino(Object.assign(Object.create(J3), { CH3, C3 }));
 if (save.best[7] && save.unlocked < 8) save.unlocked = 8; // quem já tinha terminado o Capítulo 2 abre o 3
 if (!save.heroes) { // saves antigos: mantém quem já estava na equipe
   save.heroes = BASE_HEROES.concat((save.team || []).filter((k) => !BASE_HEROES.includes(k)));
@@ -4853,10 +4891,10 @@ window.V2 = {
   get poses(){return poses;},get game() { return game; }, get scene() { return scene; }, get projs() { return projs; }, K, KP, STAGES, ENDLESS, HEROES, ETYPES,
   step(n = 1) { for (let i = 0; i < n; i++) step(); render(); },
   tick(n = 1) { for (let i = 0; i < n; i++) step(); }, // avança sem desenhar (testes)
-  RX, TQ, CH3, C3, TR, J, forms, start(i, diff = 'normal') { newGame(i === 99 ? ENDLESS : STAGES[i], diff); setScene(stageScene); },
+  RX, TQ, CH3, C3, TR, TREINO, J, forms, start(i, diff = 'normal') { newGame(i === 99 ? ENDLESS : STAGES[i], diff); setScene(stageScene); },
   scenes: { village,lodge,evolutionScene,titleScene, mapScene, stageScene, resultScene, overScene, teamScene, dojoScene, chalScene }, checkUnlocks, CHALLENGES, setScene, BOONS, FIN, ARROW, moveList, AFFIX, TIPS, SIG, OBJ, saveCode, readCode, useCode, get padMode() { return padMode; }, kn, startTalk, startObj, get warns() { return warns; }, get hazards() { return hazards; }, makeElite, openPick, takeBoon, addKeg, get props() { return props; }, Enemy, Item, Proj, save, get slowmo() { return slowmo; },
   // coordenadas do jogo (640×360) → canvas, já considerando os blocos ampliados dos menus em pé
   toCanvas(x, y) { const m = (portMap || []).find((m) => x >= m.sx && x < m.sx + m.sw && y >= m.sy && y < m.sy + m.sh); return m ? [m.dx + (x - m.sx) * m.s, m.dy + (y - m.sy) * m.s] : [x + OX, y + viewY()]; },
-  ready: () => isReady(), get monstros() { return monstros; }, folga, get fila() { return fila.length; }, audio: () => ({ ctx: !!AC, loaded: Object.keys(BUF).length, total: Object.values(SFXF).flat().length, plays: Object.assign({}, playCount) }), music: () => window.RoninMusica && window.RoninMusica.state(), layout: () => ({ CW, CH, OX, OY, PIX, PORT, TB, STICK }),
+  ready: () => isReady(), get monstros() { return monstros; }, folga, get fila() { return fila.length; }, audio: () => ({ ctx: !!AC, loaded: Object.keys(BUF).length, total: Object.values(SFXF).flat().length, plays: Object.assign({}, playCount) }), music: () => window.RoninMusica && window.RoninMusica.state(), layout: () => ({ VP,  CW, CH, OX, OY, PIX, PORT, TB, STICK }),
 };
 })();

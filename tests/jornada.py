@@ -56,7 +56,7 @@ with sync_playwright() as pw:
       e.hp=e.maxHp*.2;V2.step(105);if(e.form!==3)throw Error(key);
       e.credit=g.hero;e.die();
     }
-    if(j.bosses.length!==10)throw Error('boss count');
+    if(j.bosses.length!==ids.length)throw Error('boss count '+j.bosses.length+' de '+ids.length);
   }""")
   ev('S.lodge.open(2);V2.step();Object.assign(j.daily.counts,{kills:9,casts:9,phase:2,coins:30,combo:20,tag:4,boss:1,dodge:7,hits:30})')
   tap(*row);tap(*row)

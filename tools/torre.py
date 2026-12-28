@@ -691,6 +691,7 @@ def pecas(prova=None):
     for n, im in icones().items(): guarda(n, im)
     for n, im in (('ev_tanuki', tanuki()), ('ev_fiandeira', fiandeira()), ('ev_poco', poco()), ('ev_jizo', jizo_raspado()), ('ev_sino', sino_mudo()), ('ev_mesa', mesa()), ('ev_fogueira', fogueira()), ('t_torre', torre_inteira()), ('b_sino1', kanehime(1)), ('b_sino2', kanehime(2)), ('b_sino3', kanehime(3)), ('b_sino4', kanehime(4)), ('b_badalo', badalo()), ('b_kane', kane()), ('b_sinete', sinete())): guarda(n, im)
     for a in range(1, 6): guarda(f'w{a}_wall', piso(a), 75, 58)
+    import treino; guarda('b_boneco', treino.boneco()); guarda('b_espada', treino.espada(), None, 50); guarda('tatame_wall', treino.tatame(), 75, 58)  # Sala de Treino
     L = sorted(P.items(), key=lambda q: -q[1][0].shape[0]); larg = 768; x = y = 1; rh = 0; pos = {}
     for n, (im, ax, ay) in L:
         h, w = im.shape[:2]

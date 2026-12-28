@@ -26,7 +26,9 @@ const TRAJES={
  jardim:{nome:'Jardim',cores:['2f8a5a','123a38','86e08a','ffd0e0']},
  bronze:{nome:'Bronze',cores:['8a5a2c','33201c','d8a050','7fe0d0']},
  nuvem:{nome:'Nuvem',cores:['b8c4e8','4a5a94','ffffff','7fc8ff']},
- veu:{nome:'Véu',cores:['3a1c6e','150a30','b07af0','ffd6ff']}
+ veu:{nome:'Véu',cores:['3a1c6e','150a30','b07af0','ffd6ff']},
+ dogi:{nome:'Dogi',cores:['e4dccc','6a5a54','ffffff','c23a34']},
+ mestre:{nome:'Mestre',cores:['2c2640','0e0a18','75659c','ffd24a']}
 };
 const states=['idle','run','jump','dash','guard','charge','hurt','dead','cut','back','finish','lift','sweep','air','rush','dive','cast','power'];
 const cache=new Map(), W=176,H=144,X=72,Y=110;
