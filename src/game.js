@@ -4805,23 +4805,34 @@ function loseFocus(){
 addEventListener('blur',loseFocus);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus();else if(APA)APA.acesa(scene===stageScene);});
 addEventListener('pagehide',persist);
-// trilha: escolhe a faixa pela cena; na luta, a camada de tambores acompanha a presença de inimigos
-let notas = 0;
+// trilha: cada cena, fase e chefe têm a sua faixa. A camada de tambores acompanha os inimigos;
+// a de clímax entra com o estilo alto (A ou mais) ou quando o chefe perde metade da vida
+const TEMA_CHEFE = { ronin_boss: 'chefe', shadow: 'chefe', ogre: 'chefe', omote: 'final' };
+const temaChefe = (t) => TEMA_CHEFE[t] || (ETYPES[t] && ETYPES[t].boss ? 'chefe2' : 'chefe'), temaFase = (S) => S.tema || (S.endless || S.id > 3 ? 'batalha2' : 'batalha1');
+let notas = 0, trilhaDe = null, quente = 0;
+// notas geradas antes da hora: primeiro as da fase escolhida, depois o resto. Assim nenhuma nasce no meio da luta
+function preparaTrilha(M, S) {
+  if (!notas) { notas = 1; for (const n of ['titulo', 'mapa', 'vitoria', 'vila', 'derrota']) M.prepara(n); }
+  if (!S || S === trilhaDe) return; trilhaDe = S;
+  const L = [temaFase(S), ...(S.zones || []).filter((z) => z.boss).map((z) => temaChefe(z.boss)), ...(S.endless && !S.treino ? ['chefe', 'chefe2'] : [])]; for (const n of [...new Set(L)].reverse()) M.prepara(n, true);
+}
 function musicTick() {
   const M = window.RoninMusica; if (!M || !AC) return;
-  let name = 'titulo', inten = 1;
+  let name = 'titulo', inten = 1, clima = 0, fase = null, calmo = true; notas++;
   if (scene === village || (scene === lodge && lodge.origin === village)) name = 'vila';
   else if (scene === stageScene && game) {
-    const b = game.bossRef;
-    name = b && !b.dead ? (M.tem(game.stage.temaChefe) ? game.stage.temaChefe : 'chefe') : game.stage.tema && M.tem(game.stage.tema) ? game.stage.tema : game.stage.endless || game.stage.id > 3 ? 'batalha2' : 'batalha1';
-    inten = game.enemies.some((e) => !e.dead) ? 1 : 0.25;
-  } else if (scene === resultScene) name = 'vitoria';
+    const b = game.bossRef, S = fase = game.stage, vivo = b && !b.dead, tem = game.enemies.some((e) => !e.dead), r = game.estilo ? game.estilo.r : 0; calmo = !tem || !!game.talk || !!game.pick || stageScene.paused;
+    name = vivo ? temaChefe(b.type) : temaFase(S); if (!M.tem(name)) name = 'batalha1';
+    inten = CINE.cena ? 0.3 : tem ? 1 : 0.25; // na entrada do chefe a música segura o fôlego
+    quente = r >= 3 ? 1 : r < 2 ? 0 : quente; clima = tem && (quente || (vivo && b.hp < b.maxHp / 2)) ? 1 : 0;
+  } else if (scene === mapScene) name = 'mapa';
+  else if (scene === resultScene) name = resultScene.t > 430 ? 'mapa' : 'vitoria'; // depois da vinheta
   else if (scene === overScene) name = 'derrota';
-  if (scene !== stageScene) { // nos menus, prepara as notas das lutas
-    if (!notas) { notas = 1; for (const n of ['titulo', 'batalha1', 'chefe', 'batalha2', 'vitoria', 'vila', 'derrota']) M.prepara(n); }
-    if (++notas % 3 === 0) M.adianta();
-  } else if (notas && ++notas % 20 === 0) M.adianta();
-  M.play(name); M.intensity(inten);
+  else if (scene === TR.entrada || scene === TREINO.entrada) { fase = scene === TR.entrada ? TR.FASE : TREINO.FASE; name = temaFase(fase); inten = 0.25; }
+  else if (scene === C3.epilogo) name = 'epilogo';
+  if (scene === titleScene || scene === mapScene) fase = STAGES[scene === mapScene ? mapScene.sel : clamp(save.unlocked - 1, 0, STAGES.length - 1)];
+  preparaTrilha(M, fase); if (notas % (calmo ? 3 : 45) === 0) M.adianta();
+  M.play(name); M.intensity(inten); M.climax(clima);
   M.set(!save.mute && save.music !== false, scene === stageScene && (stageScene.paused || game.pick || game.talk) ? 0.45 : 1);
 }
 function step() {

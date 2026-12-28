@@ -317,7 +317,7 @@ function subida() {
 }
 const FASE = {
   id: 98, nome: 'Torre do Véu', sub: 'Cada porta é uma escolha', tint: 'rgba(40,20,80,.25)', bg: 'pano_moon', len: LEN, endless: true, torre: 1, premio: 25, props: [], zones: [], chao: 't_wall', moita: null, brilho: '#e77c3022', sair: 'Sair (a subida fica guardada)',
-  rotulo: () => 'Andar ' + g0().andar, logica, pinta, porCima: rotulo, noChao: (t, cam) => { const S = g0().sala; if (S) objetos(S, t, cam); }, tema: 'torre', temaChefe: 'chefe',
+  rotulo: () => 'Andar ' + g0().andar, logica, pinta, porCima: rotulo, noChao: (t, cam) => { const S = g0().sala; if (S) objetos(S, t, cam); }, tema: 'torre',
   pips: () => { const S = g0().sala; if (!S || S.fase !== 'luta' || !S.z) return null; const n = S.z.waves.length + (S.chefao ? 1 : 0); return n > 1 ? [S.comecou ? g0().wave : 0, n] : null; },
   placar: () => { const g = g0(); return 'Andar ' + g.andar + ' · Melhor subida: ' + recorde() + ' · ' + g.kills + ' inimigos · ' + g.gold + ' de ouro'; },
   perdeu(g) { if (g.contou) return; g.contou = 1; J.save.gold += g.gold; T().run = null; persist(); J.checkUnlocks(); },

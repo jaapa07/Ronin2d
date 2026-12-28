@@ -236,7 +236,7 @@ function vidraca(O, i, x) {
 
 // ------------------------------------------------------------ fases
 STAGES.push(
-  { id: 8, nome: 'Passo da Neve', sub: 'Os reflexos subiram a montanha', tint: null, len: 3500, bg: 'c8', nitido: 1, chao: 'n_wall', moita: 'n_moita',
+  { id: 8, nome: 'Passo da Neve', sub: 'Os reflexos subiram a montanha', tint: null, tema: 'neve', len: 3500, bg: 'c8', nitido: 1, chao: 'n_wall', moita: 'n_moita',
     props: ['n_pinho1', 'n_house1', 'n_pinho2', 'n_torii', 'n_pinho1', 'n_lantern', 'n_pinho2', 'n_house2', 'n_banner', 'n_pinho1'], caixas: ['n_crate1', 'n_crate2'], perto: ['n_fence', 'n_bench', 'n_t_rocks', 'n_t_sign', 'n_jizo'],
     inicia: novoClima, vive: sopra, fundo: (t, cam) => neve(t, cam, false), frente: (t, cam) => neve(t, cam, true),
     zones: [
@@ -246,7 +246,7 @@ STAGES.push(
       { x: 2850, waves: [['skel', 'alma_n', 'coelho', 'lobo_n'], ['golem_n', 'knight_w', 'coelho', 'coelho']] },
       { x: 3500, boss: 'reflexo', waves: [['alma_n', 'alma_n']] },
     ] },
-  { id: 9, nome: 'Forja do Vulcão', sub: 'Alguém bate o martelo sem parar', tint: null, len: 3600, bg: 'c9', nitido: 1, chao: 'f_wall', moita: 'f_moita',
+  { id: 9, nome: 'Forja do Vulcão', sub: 'Alguém bate o martelo sem parar', tint: null, tema: 'forja', len: 3600, bg: 'c9', nitido: 1, chao: 'f_wall', moita: 'f_moita',
     props: ['f_forno', 'f_house1', 'f_varal', 'f_torii', 'f_lantern', 'f_forno', 'f_house2', 'f_banner', 'f_tacho', 'f_varal'], caixas: ['f_crate1', 'f_crate2'], perto: ['f_fence', 'f_bench', 'f_t_rocks', 'f_t_sign', 'f_bigorna'],
     inicia: novoClima,
     vive(g) { const c = g.clima; c.t++; for (const q of c.col) q.t++; c.col = c.col.filter((q) => q.t < 36); if (!emLuta() || chefeVivo()) return; if (--c.prox <= 0) { c.prox = rnd(250, 380) | 0; const a = pick(vivos()), n = J.game.diff === 'facil' ? 1 : 2; for (let i = 0; i < n; i++) later(i * 24, () => jorro(clamp(i ? a.x : g.hero.x + g.hero.vx * 20, g.minX + 24, g.maxX - 24))); } },
@@ -259,7 +259,7 @@ STAGES.push(
       { x: 2850, boss: 'kanago', waves: [['oni_f', 'demon', 'daruma_p'], ['knight_b', 'fire', 'daruma_p']] },
       { x: 3600, boss: 'daruma', waves: [['daruma_p', 'daruma_p', 'daruma_p']] },
     ] },
-  { id: 10, nome: 'Palácio do Véu', sub: 'Do outro lado, tudo tem rosto', tint: null, len: 4200, bg: 'c10', nitido: 1, chao: 'v_wall', moita: 'v_moita',
+  { id: 10, nome: 'Palácio do Véu', sub: 'Do outro lado, tudo tem rosto', tint: null, tema: 'palacio', len: 4200, bg: 'c10', nitido: 1, chao: 'v_wall', moita: 'v_moita',
     props: ['v_pilar1', 'v_house1', 'v_fria', 'v_torii', 'v_sakura', 'v_pilar2', 'v_rosto', 'v_house2', 'v_lantern', 'v_pilar1', 'v_sakura', 'v_banner'], caixas: ['v_crate1', 'v_crate2'], perto: ['v_fence', 'v_bench', 'v_t_rocks', 'v_t_sign', 'v_fria'],
     inicia(g) { novoClima(g); for (const x of [380, 1080, 2360, 3060, 3180]) J.props.push(refletor(x)); }, fundo: tecido, frente: papeis,
     zones: [
