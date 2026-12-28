@@ -12,4 +12,7 @@ def embed(match):
         js='window.RONIN_AUDIO='+json.dumps(audio)+';\n'+re.sub(r"assets/[\w]+\.png",lambda m:uri(root/m[0],'image/png'),js)
     return '<script>'+js+'</script>'
 html=re.sub(r'<script src="([^"]+)"></script>',embed,(root/'index.html').read_text(encoding='utf8'))
+# aberto direto do disco não há o que instalar nem guardar: sai o manifesto, e o ícone vai embutido
+html=re.sub(r'<link rel="(?:manifest|apple-touch-icon)"[^>]*>\n','',html)
+html=re.sub(r'(<link rel="icon"[^>]*href=")(assets/[\w-]+\.png)"',lambda m:m[1]+uri(root/m[2],'image/png')+'"',html)
 (root/'Ronin-do-Veu.html').write_text(html,encoding='utf8')

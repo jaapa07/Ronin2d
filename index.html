@@ -4,9 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Ronin do Véu 2D</title>
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" href="assets/icone-192.png">
+<link rel="apple-touch-icon" href="assets/icone-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#07070f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ronin do Véu">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
-  html,body{margin:0;height:100%;background:#07070f;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+  html,body{margin:0;height:100%;background:#07070f;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
   canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#0b0c1c;display:block}
   #home{position:absolute;container-type:size;color:#fff3da;--accent:#ffda91;font-family:Arial,sans-serif;pointer-events:none;touch-action:manipulation}
@@ -45,9 +52,9 @@
   #home .quests .art{height:6.8cqh;width:6.8cqh}
   .keyhint{position:absolute;bottom:2%;width:100%;text-align:center;font-size:2.3cqh;font-weight:600;color:#c2bcd3;word-spacing:.21em}
   .sheet{position:absolute;inset:0;background:#060415d9;display:grid;place-items:center;pointer-events:auto}
-  .sheet section{width:min(90cqw,90cqh);display:grid;gap:2.5cqh;background:#151326;padding:5cqh;border:1px solid #b3835b;border-radius:2cqh}
+  .sheet section{width:min(90cqw,90cqh);display:grid;gap:1.9cqh;background:#151326;padding:3.6cqh 4.6cqh;border:1px solid #b3835b;border-radius:2cqh}
   .sheet h2{margin:0 0 1cqh;font:700 5.5cqh Georgia,serif;text-align:center}
-  #home .sheet button{height:11cqh;justify-content:space-between;padding:0 4cqh}
+  #home .sheet button{height:9.6cqh;justify-content:space-between;padding:0 4cqh}
   .sheet b{color:#ffd790}
   #home .sheet .back{justify-content:center;background:#9c2440}
   .sheet section{grid-template-columns:1fr 1fr;width:min(90cqw,130cqh)}.sheet section[hidden]{display:none}
@@ -75,12 +82,13 @@
     .quests span{font-size:3.2cqw}.quests i{height:1.2cqw;margin-top:1.6cqw}
     .dotbadge{min-width:5cqw;font-size:3cqw;line-height:5cqw}
     .keyhint{font-size:2.7cqw;bottom:1.6%}
-    .sheet section{padding:5cqw;gap:3cqw}.sheet h2{font-size:7cqw}#home .sheet button{height:13cqw;font-size:4cqw;padding:0 5cqw}
+    .sheet section{padding:4.4cqw 5cqw;gap:2.4cqw}.sheet h2{font-size:7cqw}#home .sheet button{height:11.6cqw;font-size:4cqw;padding:0 5cqw}
     .sheet section{grid-template-columns:1fr;width:90cqw}.sheet p{font-size:3.7cqw}.sheet .msg{min-height:10cqw}.sheet textarea{height:34cqw}
   }
   @container (aspect-ratio < 1) and (aspect-ratio > .68){
     .board{top:34%;bottom:13%}#home .quests{bottom:2%;height:9%}.keyhint{display:none}
     #home button{font-size:3cqw}.play strong{font-size:4.4cqw}.play small{font-size:2.7cqw}
+    .sheet section{grid-template-columns:1fr 1fr}#home .sheet button{font-size:3.2cqw;padding:0 3.4cqw}
   }
 </style>
 </head>
@@ -103,7 +111,7 @@
  <div class="keyhint"></div>
  <div class="sheet" hidden><section role="dialog" aria-label="Configurações" aria-modal="true">
  <h2>Configurações</h2>
- <button data-id="difficulty">Dificuldade<b></b></button><button data-id="sound">Som<b></b></button><button data-id="music">Música<b></b></button><button data-id="fx">Efeitos visuais<b></b></button><button data-id="vib">Vibração<b></b></button><button data-id="code">Levar progresso<b>›</b></button>
+ <button data-id="difficulty">Dificuldade<b></b></button><button data-id="sound">Som<b></b></button><button data-id="music">Música<b></b></button><button data-id="fx">Efeitos visuais<b></b></button><button data-id="vib">Vibração<b></b></button><button data-id="tela">Tela cheia<b></b></button><button data-id="toque">Botões de toque<b></b></button><button data-id="instala">Instalar no aparelho<b></b></button><button data-id="code">Levar progresso<b>›</b></button>
  <button data-id="back" class="back">Voltar ao menu</button>
  </section><section class="code" role="dialog" aria-label="Levar progresso" aria-modal="true" hidden>
  <h2>Levar progresso</h2>
@@ -112,6 +120,12 @@
  <p class="msg" role="status"></p>
  <button data-id="codecopy">Copiar meu código</button><button data-id="codeuse">Usar código colado</button>
  <button data-id="codeback" class="back">Voltar</button>
+ </section><section class="code" role="dialog" aria-label="Instalar no aparelho" aria-modal="true" hidden>
+ <h2>Instalar no aparelho</h2>
+ <p>1. No navegador, toque em <b>Compartilhar</b> (o quadrado com a seta para cima).</p>
+ <p>2. Escolha <b>Adicionar à Tela de Início</b>.</p>
+ <p>O jogo passa a abrir pelo ícone, sem as barras do navegador, e funciona sem internet.</p>
+ <button data-id="appback" class="back">Voltar</button>
  </section></div>
 </nav>
 </div>
@@ -125,6 +139,7 @@
 <script src="src/golpes.js"></script>
 <script src="src/monstros.js"></script>
 <script src="src/historia.js"></script>
+<script src="src/aparelho.js"></script>
 <script src="src/cinema.js"></script>
 <script src="src/reacoes.js"></script>
 <script src="src/truques.js"></script>

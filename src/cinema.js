@@ -97,7 +97,7 @@ function tick(g) {
   b.anim++; b.t++; if (b.spawnT > 0 && C.t > 10) b.spawnT--; if (b.T.cinema) b.T.cinema(b, C.t, C);
   const r = C.t - C.rugido; b.posa = r >= -8 && r < 34 && !C.pulou ? ['wind', Math.min(3, (r + 8) >> 3)] : null;
   if (r === 4 && !C.pulou) play('pincel', 1, 0.8);
-  if (r === 0 && !C.pulou) { const y = Math.min(b.y, GROUND) - altura(b) * 0.4; shake(6, 26); play('taiko', 1); play('rugido', 1, ROUCO[b.type] || 1); addFx('v_ring_r', b.x, y, { sc: 1.3, life: 26, grow: 1.8 }); if (b.y > GROUND - 30) burst(b.x, GROUND - 4, '#d8c8b0', 22, 4); if (navigator.vibrate && J.touchMode && J.save.vib !== false) try { navigator.vibrate(60); } catch (e) { /* sem vibração */ } }
+  if (r === 0 && !C.pulou) { const y = Math.min(b.y, GROUND) - altura(b) * 0.4; shake(6, 26); play('taiko', 1); play('rugido', 1, ROUCO[b.type] || 1); addFx('v_ring_r', b.x, y, { sc: 1.3, life: 26, grow: 1.8 }); if (b.y > GROUND - 30) burst(b.x, GROUND - 4, '#d8c8b0', 22, 4); J.buzz(70, 0.9); }
   // câmera: o chefe fica a dois terços da tela, e o nome do outro lado
   const alvo = clamp(b.x - 320 - C.lado * 96, g.minX - 100, Math.max(g.minX, g.maxX - 640) + 100); J.camX = vai(C.cam0, alvo, C.q);
   if (J.PORT) J.pan = vai(C.pan0, clamp(b.x - alvo - J.VP * (0.5 + C.lado * 0.14), 0, 640 - J.VP), C.q);

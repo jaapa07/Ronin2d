@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "Ronin do Véu",
+  "short_name": "Ronin do Véu",
+  "description": "Ação 2D em pixel-art: 17 heróis, 10 fases, a Torre do Véu e a Sala de Treino.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#07070f",
+  "theme_color": "#07070f",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "assets/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icone-mascara.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Torre do Véu", "url": "./?ir=torre", "icons": [{ "src": "assets/icone-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Sala de Treino", "url": "./?ir=treino", "icons": [{ "src": "assets/icone-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}

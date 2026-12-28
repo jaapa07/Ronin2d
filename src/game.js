@@ -253,7 +253,8 @@ function buzz(ms, a = 0.5) {
 // ------------------------------------------------------------ código do progresso: leva o save para outro aparelho
 const soma = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
 function saveCode() {
-  const b = new TextEncoder().encode(JSON.stringify(save)); let t = ''; for (const c of b) t += String.fromCharCode(c);
+  const { toque, guardado, ...levar } = save; // o lugar dos botões é de cada aparelho
+  const b = new TextEncoder().encode(JSON.stringify(levar)); let t = ''; for (const c of b) t += String.fromCharCode(c);
   const d = btoa(t).replace(/=+$/, ''); return 'RV1-' + soma(d) + '-' + d;
 }
 // só entram números, textos curtos, listas e objetos simples; o resto é descartado
@@ -274,6 +275,7 @@ function readCode(txt) {
     o.unlocked = clamp(Math.floor(o.unlocked), 1, STAGES.length); o.gold = clamp(Math.floor(o.gold) || 0, 0, 9999999);
     o.heroes = known(BASE_HEROES.concat(o.heroes)); o.team = known(o.team).filter((k) => o.heroes.includes(k)).slice(0, 3); if (!o.team.length) o.team = BASE_HEROES.slice(0, 3);
     for (const k of ['best', 'up', 'xp', 'stats', 'hist']) if (k in o && !obj(o[k])) delete o[k];
+    if (!o.best) o.best = {};
     for (const k in o.up || {}) o.up[k] = clamp(Math.floor(o.up[k]) || 0, 0, DOJO_MAX);
     for (const k in o.best || {}) if (!obj(o.best[k])) delete o.best[k];
     if (Array.isArray(o.claimed) === false) delete o.claimed;
@@ -286,7 +288,7 @@ function readCode(txt) {
 function useCode(o) {
   try { localStorage.setItem(SAVE_KEY + '_antes', JSON.stringify(save)); } catch (e) {} // cópia de segurança do que havia aqui
   const J = o.journey; for (const k in journey) delete journey[k]; Object.assign(journey, J);
-  for (const k in save) delete save[k]; Object.assign(save, o); save.journey = journey; persist(); checkUnlocks();
+  const meu = { toque: save.toque, guardado: save.guardado }; for (const k in save) delete save[k]; delete o.toque; delete o.guardado; Object.assign(save, o); for (const k in meu) if (meu[k]) save[k] = meu[k]; save.journey = journey; persist(); checkUnlocks();
 }
 
 // toque: joystick à esquerda, botões à direita (coordenadas lógicas)
@@ -315,7 +317,7 @@ function lutaNaTela(fn) {
   try { fn(); } finally { ctx.restore(); W = w0; camX = c0; }
 }
 const viewY = () => (PORT && scene !== stageScene && scene !== overScene ? Math.round((CH - H) / 2) : OY);
-let TB = TB0.map((b) => Object.assign({}, b)), STICK = Object.assign({}, STICK0);
+let TB = TB0.map((b) => Object.assign({}, b)), STICK = Object.assign({}, STICK0), APA = null; // APA: módulo do aparelho, criado no fim do arquivo
 function layoutTouch() {
   if (PORT) {
     ZT = OY + altoLuta() + 8; const zh = CH - ZT - 16;
@@ -328,6 +330,7 @@ function layoutTouch() {
     TB = TB0.map((b) => Object.assign({}, b, { x: b.x + OX + (b.x > W / 2 ? sh : -sh), y: b.y + OY }));
     STICK = { x: STICK0.x + OX - sh, y: STICK0.y + OY, r: 44 };
   }
+  if (APA) APA.arruma(TB, STICK);
 }
 const touches = new Map();
 let stickVec = null;
@@ -361,22 +364,25 @@ cv.addEventListener('pointerdown', (e) => {
   const [x, y] = toLogical(e);
   KP.tap = [x - OX, y - viewY()]; KP.tapC = [x, y];
   if (portMap) { const q = portTap(x, y); if (q) KP.tap = q; else delete KP.tap; }
+  if (scene.dedo) { scene.dedo(0, e.pointerId, x, y); try { cv.setPointerCapture(e.pointerId); } catch (err) {} return; }
   if (!touchMode || scene !== stageScene || stageScene.paused || game.pick || game.talk) return;
   const t = { x, y };
-  if (PORT ? x < CW * 0.42 && y > ZT : x < OX + W * 0.4 && y > OY + 150) t.stick = true;
-  else {
-    let best = null, bd = 1e9;
-    for (const b of TB) { const d = Math.hypot(x - b.x, y - b.y); if (d < b.r + 14 && d < bd) { bd = d; best = b; } }
-    if (best) t.btn = best.a;
+  let best = null, bd = 1e9; // o botão mais perto ganha, a não ser que o dedo esteja mais para dentro do direcional
+  for (const b of TB) { const d = Math.hypot(x - b.x, y - b.y); if (d < b.r + 14 && d < bd) { bd = d; best = b; } }
+  const ds = Math.hypot(x - STICK.x, y - STICK.y) / STICK.r;
+  if (best && (ds > 1 || bd / best.r < ds)) t.btn = best.a;
+  else if (ds < 1.25 || APA.zona(x, y, STICK)) {
+    t.stick = true; if (APA.cfg().solto) { STICK.x = clamp(x, STICK.r, CW - STICK.r); STICK.y = clamp(y, (PORT ? ZT : 0) + STICK.r, CH - STICK.r); } // direcional solto: nasce onde o dedo encosta
   }
   touches.set(e.pointerId, t); refreshTouch();
   try { cv.setPointerCapture(e.pointerId); } catch (err) {}
 });
 cv.addEventListener('pointermove', (e) => {
+  if (scene.dedo) { scene.dedo(1, e.pointerId, ...toLogical(e)); return; }
   const t = touches.get(e.pointerId); if (!t) return;
   [t.x, t.y] = toLogical(e); refreshTouch();
 });
-const endTouch = (e) => { if (touches.delete(e.pointerId)) refreshTouch(); };
+const endTouch = (e) => { if (scene.dedo) scene.dedo(2, e.pointerId); const t = touches.get(e.pointerId); if (touches.delete(e.pointerId)) { if (t.stick && APA.cfg().solto) layoutTouch(); refreshTouch(); } };
 cv.addEventListener('pointerup', endTouch);
 cv.addEventListener('pointercancel', endTouch);
 
@@ -2595,7 +2601,7 @@ function tipTick() {
   if (q.ok && ++q.ok > 40) { save.tip = i + 1; game.tip = null; persist(); }
 }
 function drawTip() {
-  const q = game.tip; if (!q || (game.bossRef && !game.bossRef.dead)) return;
+  const q = game.tip; if (!q || stageScene.paused || (game.bossRef && !game.bossRef.dead)) return;
   const T = TIPS[q.i], label = (q.ok ? '✓  ' : '') + (touchMode ? T[1] : kn(T[0]));
   ctx.save(); ctx.globalAlpha = q.ok > 25 ? (40 - q.ok) / 15 : Math.min(1, q.t / 12); pill(W / 2, H - 22, label, q.ok ? '#8dfdd9' : '#ffe2ab', 12); ctx.restore();
 }
@@ -3619,6 +3625,8 @@ const titleScene={
    navButton('music').querySelector('b').textContent=save.music===false?'Desligada':'Ligada';
    navButton('fx').querySelector('b').textContent=save.calm?'Reduzidos':'Completos';
    navButton('vib').querySelector('b').textContent=save.vib===false?'Desligada':'Ligada';
+   navButton('tela').hidden=!APA.podeCheia();navButton('tela').querySelector('b').textContent=APA.cheia()?'Ligada':'Desligada';
+   navButton('toque').hidden=!APA.temToque;navButton('toque').querySelector('b').textContent=save.toque?'Ajustados':'Padrão';navButton('instala').hidden=!APA.podeInstalar();
    home.querySelector('.keyhint').textContent=touchMode?'Toque em Jogar para começar ou escolha um atalho':padMode?'Direcional  Navegar      •      A  Confirmar      •      B  Configurações':'Setas  Navegar      •      Enter  Confirmar      •      Esc  Voltar      •      M  Som';
  },
  highlight(on){
@@ -3632,10 +3640,12 @@ const titleScene={
  },
  // troca entre as configurações e a tela do código
  codePage(on,msg=''){
-   const [a,b]=sheet.querySelectorAll('section');a.hidden=on;b.hidden=!on;this.code=on;this.sure=null;
+   const [a,b,c]=sheet.querySelectorAll('section');a.hidden=on;b.hidden=!on;c.hidden=true;this.code=on;this.sure=null;
    if(on){const t=b.querySelector('textarea');t.value=saveCode();t.scrollTop=0;}
    b.querySelector('.msg').textContent=msg;this.sel=on?'codecopy':'code';if(!sheet.hidden)navButton(this.sel).focus({preventScroll:true});
  },
+ // passo a passo para instalar no iPhone e no iPad
+ appPage(){const [a,,c]=sheet.querySelectorAll('section');a.hidden=true;c.hidden=false;this.code=true;this.sel='appback';navButton('appback').focus({preventScroll:true});},
  codeAct(id){
    const box=sheet.querySelector('textarea'),msg=sheet.querySelector('.msg');
    if(id==='codeback'){this.codePage(false);return sfx('ui');}
@@ -3654,6 +3664,10 @@ const titleScene={
    if(!isReady()||scene!==this)return;
    this.sel=id;
    if(id==='code'){sfx('ui');return this.codePage(true);}
+   if(id==='appback'){this.codePage(false);return sfx('ui');}
+   if(id==='toque'){this.modal(false);return APA.ajuste.abre(this,()=>{this.modal(true);this.sel='toque';});}
+   if(id==='tela'){sfx('ui');return APA.telaCheia();}
+   if(id==='instala'){sfx('ui');if(APA.instala()==='ajuda')this.appPage();return;}
    if(id.startsWith('code'))return this.codeAct(id);
    if(id==='vib'){save.vib=save.vib===false;touchMode&&buzz(40);}
    const slot=shortcuts.find(a=>a[0]===id);
@@ -3672,12 +3686,17 @@ const titleScene={
    if(id==='difficulty')mapScene.cycleDiff();
    persist();this.refresh();sfx('ui');
  },
+ // linhas da folha aberta, na ordem em que aparecem (botões escondidos ficam de fora)
+ linhas(){
+   const s=[...sheet.querySelectorAll('section')].find(q=>!q.hidden),b=[...s.querySelectorAll('button')].filter(q=>!q.hidden).map(q=>q.dataset.id),fim=b.pop(),n=getComputedStyle(s).gridTemplateColumns.split(' ').length,L=[];
+   for(let i=0;i<b.length;i+=n)L.push(b.slice(i,i+n));L.push([fim]);return L;
+ },
  update(){
    this.t++;
    if(!this.t||this.t%90===0)this.refresh();
    if(KP.pause){if(this.code)this.codePage(false);else this.modal(sheet.hidden);return;}
    if(KP.mute){save.mute=!save.mute;persist();this.refresh();}
-   const rows=sheet.hidden?[['mute','prefs'],['play','map'],['team','evolve','talent'],['gear','dojo','town'],['arena','challenge','medals'],['daily']]:this.code?[['codecopy','codeuse'],['codeback']]:PORT?[['difficulty'],['sound'],['music'],['fx'],['vib'],['code'],['back']]:[['difficulty','sound'],['music','fx'],['vib','code'],['back']];
+   const rows=sheet.hidden?[['mute','prefs'],['play','map'],['team','evolve','talent'],['gear','dojo','town'],['arena','challenge','medals'],['daily']]:this.linhas();
    let y=rows.findIndex(a=>a.includes(this.sel));if(y<0)y=0;
    let x=rows[y].indexOf(this.sel);
    if(KP.left||KP.right||KP.up||KP.down){
@@ -4155,6 +4174,7 @@ const stageScene = {
       return;
     }
     if (this.paused) {
+      if (touchMode && KP.tap && KP.tap[0] >= 408 && KP.tap[0] < 454 && KP.tap[1] >= 18 && KP.tap[1] < 66) { APA.ajuste.abre(stageScene, () => { stageScene.paused = true; stageScene.choice = 0; }); return; }
       const L = this.opcoes(), n = L.length;
       if (KP.up || KP.down) this.choice = (this.choice + (KP.up ? n - 1 : 1)) % n;
       if (KP.tap) {
@@ -4310,6 +4330,7 @@ const stageScene = {
       if (this.moves) { if (!PORT) movesView.draw(); return; }
       card(186,18,268,228,{dim:true,border:'#ffd27c55',r:12});
       title('PAUSA',320,42,23,'#ffe2ab');
+      if (touchMode) { card(414, 26, 32, 32, { r: 9 }); ctx.strokeStyle = '#ffe2ab'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(424, 45, 5.5, 0, 7); ctx.stroke(); ctx.fillStyle = '#ffe2ab'; for (const [a, b, r] of [[424, 45, 2], [437, 35, 3], [438, 46, 3], [430, 35, 2]]) { ctx.beginPath(); ctx.arc(a, b, r, 0, 7); ctx.fill(); } } // ajustar os botões de toque
       text(game.stage.treino?game.stage.nome:game.stage.nome+'   /   '+DIFFS[game.diff].nome,320,68,11,'#d1cbff');
       const L=this.opcoes(),[y0,passo]=this.passoMenu(L.length),h=passo-3;
       L.forEach(([label],i)=>{
@@ -4405,7 +4426,7 @@ function setScene(s) {
   if(scene)persist();
   if(scene===titleScene&&home.contains(document.activeElement))document.activeElement.blur();
   home.hidden=s!==titleScene||!isReady();
-  scene=s; s.enter && s.enter(); for (const k in KP) delete KP[k]; touches.clear(); refreshTouch(); }
+  scene=s; if (APA) APA.acesa(s === stageScene); s.enter && s.enter(); for (const k in KP) delete KP[k]; touches.clear(); refreshTouch(); }
 
 // ------------------------------------------------------------ passagem: duas portas de papel se fecham, a troca acontece atrás delas e elas se abrem
 let troca = null, folha = null;
@@ -4733,23 +4754,24 @@ function hudGame() {
   if (banner && !CINE.cena) CINE.aviso(banner);
 }
 function drawTouch() {
+  const hr = game && game.hero, A = APA.cfg().alfa, alfa = (v) => Math.min(1, v * A);
   if (PORT) {
     const g = ctx.createLinearGradient(0, ZT - 4, 0, CH);
     g.addColorStop(0, '#14122a'); g.addColorStop(1, '#07070f'); ctx.fillStyle = g; ctx.fillRect(0, ZT - 4, CW, CH - ZT + 4);
-    ctx.fillStyle = ELEM[game.hero.d.elem]; ctx.globalAlpha = 0.5; ctx.fillRect(0, ZT - 4, CW, 2); ctx.globalAlpha = 1;
+    ctx.fillStyle = hr ? ELEM[hr.d.elem] : '#ffd27c'; ctx.globalAlpha = 0.5; ctx.fillRect(0, ZT - 4, CW, 2); ctx.globalAlpha = 1;
   }
-  ctx.globalAlpha = PORT ? 0.55 : 0.35;
+  ctx.globalAlpha = alfa(PORT ? 0.55 : 0.35);
   ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(STICK.x, STICK.y, STICK.r, 0, 7); ctx.fill();
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
   const v = stickVec ? [clamp(stickVec[0], -STICK.r, STICK.r), clamp(stickVec[1], -STICK.r, STICK.r)] : [0, 0];
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(STICK.x + v[0] * 0.6, STICK.y + v[1] * 0.6, STICK.r * 0.36, 0, 7); ctx.fill();
   for (const b of TB) {
     const on = K[b.a];
-    ctx.globalAlpha = on ? 0.75 : PORT ? 0.55 : 0.35;
-    ctx.fillStyle = b.a==='tech'&&game.hero.lv>=3&&!game.hero.techCd?'#2eafb2':b.a === 'ult' && game.hero.sp >= 100 ? '#ffd24a' : '#000';
+    ctx.globalAlpha = alfa(on ? 0.75 : PORT ? 0.55 : 0.35);
+    ctx.fillStyle = hr && b.a==='tech'&&hr.lv>=3&&!hr.techCd?'#2eafb2':hr && b.a === 'ult' && hr.sp >= 100 ? '#ffd24a' : '#000';
     ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.stroke();
-    ctx.globalAlpha = 0.9; text(b.a==="tech"&&game.hero.techCd?String(Math.ceil(game.hero.techCd/60)):b.label, b.x, b.y + 1, Math.round(b.r * 0.7), '#fff', null);
+    ctx.globalAlpha = alfa(0.9); text(hr&&b.a==="tech"&&hr.techCd?String(Math.ceil(hr.techCd/60)):b.label, b.x, b.y + 1, Math.round(b.r * 0.7), '#fff', null);
   }
   ctx.globalAlpha = 1;
 }
@@ -4781,7 +4803,7 @@ function loseFocus(){
   }
 }
 addEventListener('blur',loseFocus);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus();else if(APA)APA.acesa(scene===stageScene);});
 addEventListener('pagehide',persist);
 // trilha: escolhe a faixa pela cena; na luta, a camada de tambores acompanha a presença de inimigos
 let notas = 0;
@@ -4813,7 +4835,7 @@ function step() {
 function render() {
   ctx.setTransform(PIX, 0, 0, PIX, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#07070f'; ctx.fillRect(0, 0, CW, CH);
-  if (!isReady()) { text('Carregando…', CW / 2, CH / 2, 14, '#fff'); return; }
+  if (!isReady()) { const k = PORT ? 1.9 : 1, w = 180 * k, x = CW / 2 - w / 2, y = CH / 2; title('RONIN DO VÉU', CW / 2, y - 24 * k, 24 * k, '#fff1cf'); ctx.fillStyle = '#1a1630'; ctx.fillRect(x, y + 4 * k, w, 5 * k); ctx.fillStyle = '#c22a34'; ctx.fillRect(x, y + 4 * k, w * loaded / NIMG, 5 * k); text('Carregando  ' + Math.round(100 * loaded / NIMG) + '%', CW / 2, y + 24 * k, 10 * k, '#c9c1e6', null); return; }
   portMap = null;
   if (scene.full) scene.draw();
   else if (scene.menu) {
@@ -4875,11 +4897,14 @@ const J = {
   cenas: () => ({ mapScene, titleScene, stageScene, overScene, resultScene, teamScene, dojoScene }), ARROW, RUSH, CHARGED, DIVE, techniques, kn, quebras, get travado() { return hitstop > 0; }, get padMode() { return padMode; }, equipe: () => teamDefs(), get BOON_MAX() { return BOON_MAX; }, escuro(v) { game.darkTo = v; }, calaAvisos() { if (banner && banner.t > 12) banner = null; if (game.call && game.call.t > 12) game.call = null; }, get pausado() { return stageScene.paused; }, get touches() { return touches; },
   // toque no mundo da luta: { x, y } na tela da luta e wx na posição do cenário
   toque() { const q = KP.tapC; if (!q) return null; if (!PORT) return { x: q[0], y: q[1], wx: q[0] + camX - OX }; const k = CW / VP, y = (q[1] - OY) / k; return y < 0 || y > H ? null : { x: q[0] / k, y, wx: q[0] / k + camX + Math.round(pan) }; },
+  get TB() { return TB; }, get STICK() { return STICK; }, get ZT() { return ZT; }, get OY() { return OY; }, arrumaToque: () => layoutTouch(), desenhaToque: () => drawTouch(), capa: coverBackdrop, buzz,
+  arquivos: () => [...Object.values(SRCS), ...Object.values(SFXF).flat().map((n) => 'assets/sfx/' + n + '.wav')],
   get notas() { return RX.NOTAS; }, nivelDe, rosto: drawPortrait,
   reforco: extra, quadro: poseFrame, nivel: (d) => progress(d).lv, veste, seta: arrowIcon, fundo: drawBackdrop, get CW() { return CW; }, get CH() { return CH; },
   get W() { return W; }, get camX() { return camX; }, set camX(v) { camX = v; }, get pan() { return pan; }, set pan(v) { pan = v; }, get VP() { return VP; }, get game() { return game; }, get save() { return save; }, get projs() { return projs; }, get items() { return items; }, get parts() { return parts; }, get props() { return props; }, get warns() { return warns; },
   get poses() { return poses; }, get monstros() { return monstros; }, get IMG() { return IMG; }, get PORT() { return PORT; }, get touchMode() { return touchMode; }, get K() { return K; }, get KP() { return KP; },
 };
+APA = window.RoninAparelho(J); layoutTouch(); APA.aoMudar(() => { if (scene === titleScene) titleScene.refresh(); });
 const CINE = window.RoninCinema(J), RX = window.RoninReacoes(J); Object.assign(resultScene, CINE.placar);
 const TQ = window.RoninTruques(Object.assign(Object.create(J), { anel: RX.anel, raio: RX.raio, poca: RX.poca }));
 const J3 = Object.assign(Object.create(J), { RX, TQ }), CH3 = window.RoninChefes3(J3), C3 = window.RoninCapitulo3(J3); // Capítulo 3: entram em ETYPES, SIG, OBJ, forms e STAGES
@@ -4892,13 +4917,16 @@ if (!save.heroes) { // saves antigos: mantém quem já estava na equipe
 checkUnlocks();
 setScene(titleScene);
 requestAnimationFrame(loop);
+// guarda o jogo no aparelho sem disputar a rede com o carregamento; e os atalhos do ícone instalado
+addEventListener('load', () => setTimeout(() => APA.guarda(), 2500));
+if (APA.destino()) { const q = setInterval(() => { if (!isReady()) return; clearInterval(q); if (scene === titleScene) APA.destino() === 'torre' ? TR.modo.joga(mapScene.diff) : APA.destino() === 'treino' ? setScene(TREINO.entrada) : setScene(mapScene); }, 60); }
 
 // gancho para testes automatizados
 window.V2 = {
   get poses(){return poses;},get game() { return game; }, get scene() { return scene; }, get projs() { return projs; }, K, KP, STAGES, ENDLESS, HEROES, ETYPES,
   step(n = 1) { for (let i = 0; i < n; i++) step(); render(); },
   tick(n = 1) { for (let i = 0; i < n; i++) step(); }, // avança sem desenhar (testes)
-  CINE, RX, TQ, CH3, C3, TR, TREINO, J, forms, start(i, diff = 'normal') { newGame(i === 99 ? ENDLESS : STAGES[i], diff); setScene(stageScene); },
+  APA, CINE, RX, TQ, CH3, C3, TR, TREINO, J, forms, start(i, diff = 'normal') { newGame(i === 99 ? ENDLESS : STAGES[i], diff); setScene(stageScene); },
   scenes: { village,lodge,evolutionScene,titleScene, mapScene, stageScene, resultScene, overScene, teamScene, dojoScene, chalScene }, checkUnlocks, CHALLENGES, setScene, BOONS, FIN, ARROW, moveList, AFFIX, TIPS, SIG, OBJ, saveCode, readCode, useCode, get padMode() { return padMode; }, kn, startTalk, startObj, get warns() { return warns; }, get hazards() { return hazards; }, makeElite, openPick, takeBoon, addKeg, get props() { return props; }, Enemy, Item, Proj, save, get slowmo() { return slowmo; },
   // coordenadas do jogo (640×360) → canvas, já considerando os blocos ampliados dos menus em pé
   toCanvas(x, y) { const m = (portMap || []).find((m) => x >= m.sx && x < m.sx + m.sw && y >= m.sy && y < m.sy + m.sh); return m ? [m.dx + (x - m.sx) * m.s, m.dy + (y - m.sy) * m.s] : [x + OX, y + viewY()]; },
