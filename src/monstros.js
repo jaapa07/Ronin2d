@@ -79,8 +79,20 @@ window.RoninMonstros = (atlas, meta) => {
       g.globalCompositeOperation = silhueta ? 'source-in' : 'source-atop'; g.fillStyle = cor; g.fillRect(0, 0, b.w, b.h);
       f = { c, ox: b.ox, oy: b.oy, w: b.w, h: b.h };
     } else f = build(name, st, i);
-    if (cache.size > 520) cache.delete(cache.keys().next().value);
-    cache.set(key, f); return f;
+    guardar(key, f); return f;
   }
-  return { frame, LEFT, FR, BODY, size: () => cache.size };
+  function guardar(key, f) { if (cache.size > 640) cache.delete(cache.keys().next().value); cache.set(key, f); }
+  // quadro pronto para a luta: corpo, tinta e contorno num desenho só (antes eram quatro por monstro)
+  function contorno(name, st, i, cor, rim, forca) {
+    const n = FR[st] || 8, key = name + '/' + st + '/' + (i = ((i % n) + n) % n) + '/' + (cor || '') + '/' + rim + forca;
+    let f = cache.get(key); if (f) { cache.delete(key); cache.set(key, f); return f; }
+    const b = build(name, st, i), [c, g] = mk(b.w, b.h);
+    for (const [x, y] of [[-1, 0], [1, 0], [0, -1]]) g.drawImage(b.c, x, y);
+    g.globalCompositeOperation = 'source-in'; g.globalAlpha = forca; g.fillStyle = rim; g.fillRect(0, 0, b.w, b.h);
+    g.globalAlpha = 1;
+    if (cor) { const t = b.c.getContext('2d'); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-atop'; t.fillStyle = cor; t.fillRect(0, 0, b.w, b.h); }
+    g.globalCompositeOperation = 'source-over'; g.drawImage(b.c, 0, 0);
+    f = { c, ox: b.ox, oy: b.oy, w: b.w, h: b.h }; guardar(key, f); return f;
+  }
+  return { frame, contorno, LEFT, FR, BODY, size: () => cache.size };
 };

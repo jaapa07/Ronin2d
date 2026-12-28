@@ -10,8 +10,8 @@ window.RoninMusica = (() => {
   const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
   // ------------------------------------------------------------ instrumentos
-  function make(seconds, fill) {
-    const sr = AC.sampleRate, n = Math.ceil(seconds * sr), b = AC.createBuffer(1, n, sr), d = b.getChannelData(0);
+  function make(seconds, fill, div = 1) {
+    const sr = AC.sampleRate / div, n = Math.ceil(seconds * sr), b = AC.createBuffer(1, n, sr), d = b.getChannelData(0);
     fill(d, sr, n);
     let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i]));
     const fade = Math.min(n, sr * 0.03 | 0);
@@ -45,7 +45,7 @@ window.RoninMusica = (() => {
         const att = Math.min(1, t / 0.07), body = att * (0.78 + 0.22 * Math.exp(-t / 0.4)) * Math.exp(-t / 9);
         d[i] = body * (Math.sin(ph) + 0.22 * Math.sin(2 * ph) + 0.07 * Math.sin(3 * ph)) + band * (0.05 + 0.3 * Math.exp(-t / 0.06)) * att;
       }
-    });
+    }, 2);
   }
   function bass(f) {
     return make(1.4, (d, sr, n) => {
@@ -53,7 +53,7 @@ window.RoninMusica = (() => {
         const t = i / sr, e = Math.min(1, t / 0.004) * Math.exp(-t / 0.38), w = 2 * Math.PI * f * t;
         d[i] = e * (Math.sin(w) + 0.45 * Math.sin(2 * w) + 0.2 * Math.sin(3 * w) + 0.08 * Math.sin(4 * w));
       }
-    });
+    }, 2);
   }
   const DRUM = {
     odaiko: () => make(1.3, (d, sr, n) => {
@@ -94,9 +94,10 @@ window.RoninMusica = (() => {
     cache.set(k, b); return b;
   }
   function reverb() {
-    const sr = AC.sampleRate, n = sr * 2.6 | 0, b = AC.createBuffer(2, n, sr);
-    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0;
-      for (let i = 0; i < n; i++) { const t = i / sr, k = 0.15 + 0.8 * Math.min(1, t / 2); lp += (1 - k) * ((Math.random() * 2 - 1) - lp); d[i] = lp * Math.exp(-t / 0.55) * (t < 0.012 ? t / 0.012 : 1); } }
+    const sr = AC.sampleRate, n = sr * 2.2 | 0, b = AC.createBuffer(2, n, sr), cai = Math.exp(-1 / (0.55 * sr)), abre = 0.4 / sr, sobe = sr * 0.012 | 0;
+    let z = 0x2545f491; // ruído por deslocamento de bits: bem mais leve que sortear 230 mil números
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0, e = 1, k = 0.85;
+      for (let i = 0; i < n; i++) { z ^= z << 13; z ^= z >>> 17; z ^= z << 5; lp += k * (z / 2147483648 - lp); if (k > 0.05) k -= abre; e *= cai; d[i] = lp * e * (i < sobe ? i / sobe : 1); } }
     const cv = AC.createConvolver(); cv.buffer = b; return cv;
   }
 
@@ -170,6 +171,14 @@ window.RoninMusica = (() => {
       { i: 'odaiko', v: 0.7, send: 0.5, p: ['X...............', 'x...............', E] },
     ] },
   };
+  // notas de uma faixa que ainda não foram geradas: entram numa fila e saem uma por vez, nos menus
+  let espera = [];
+  function prepara(name) {
+    const T = TRACKS[name]; if (!T || !AC) return;
+    for (const part of T.parts) { if (part.i === 'pad') continue; const usadas = new Set();
+      for (const row of part.p) for (const ch of row || '') if (ch !== '.' && ch !== '-') usadas.add(DRUM[part.i] ? 0 : note(T, part, ch));
+      for (const m of usadas) if (!cache.has(part.i + m) && !espera.some((e) => e[0] === part.i && e[1] === m)) espera.push([part.i, m]); }
+  }
   const DEG = '123456789abcdef';
   function note(T, part, ch) { const g = DEG.indexOf(ch), L = T.scale.length; return T.root + (part.o || 0) + 12 * Math.floor(g / L) + T.scale[g % L]; }
 
@@ -243,8 +252,11 @@ window.RoninMusica = (() => {
       cur = c; tick();
     },
     intensity(v) { if (Math.abs(v - inten) > 0.01) { inten = v; level(); } },
+    prepara,
+    // gera uma nota da fila; devolve quantas faltam
+    adianta() { const e = espera.shift(); if (e && AC) sample(e[0], e[1]); return espera.length; },
     set(enabled, d = 1) { if (enabled !== on || d !== duck) { on = enabled; duck = d; level(); } },
-    state() { return { track: cur ? cur.name : null, on, inten, notes: cache.size }; },
+    state() { return { track: cur ? cur.name : null, on, inten, notes: cache.size, espera: espera.length }; },
     // grava uma faixa fora do tempo real (prévias e testes): devolve o AudioBuffer renderizado
     render(name, seconds, sr = 44100) {
       const saved = [AC, wet, vol], off = new OfflineAudioContext(2, Math.ceil(sr * seconds), sr);

@@ -24,9 +24,9 @@ const states=['idle','run','jump','dash','guard','charge','hurt','dead','cut','b
 const cache=new Map(), W=176,H=144,X=72,Y=110;
 function make(d,state,j,lv=1,wear=[-1,-1,-1]){
  const tier=lv>=20?3:lv>=10?2:lv>=3?1:0;
- if(cache.size>340)cache.delete(cache.keys().next().value);
  const key=wear.join(',')+'_'+tier+'_'+d.key+'_'+state+'_'+j;
  if(cache.has(key))return cache.get(key);
+ if(cache.size>500)cache.delete(cache.keys().next().value);
  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
  const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;g.translate(X,Y);
  const k=d.key, [off,hw,hh,...pal]=styles[k], [main,dark,light,gold]=pal.map(v=>'#'+v);
@@ -253,5 +253,5 @@ function make(d,state,j,lv=1,wear=[-1,-1,-1]){
  }
  cache.set(key,canvas);return canvas;
 }
-return {make,states,W,H,X,Y};
+return {make,states,W,H,X,Y,size:()=>cache.size};
 };

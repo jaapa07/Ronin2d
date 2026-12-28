@@ -99,7 +99,7 @@ function make(el, shape, frame, rx, ry, st = 0) {
     for (let v = -s; v <= s; v++) for (let u = -s; u <= s; u++) if (Math.abs(u) + Math.abs(v) <= s && x + u > 0 && x + u < w && y + v > 0 && y + v < h) put((y + v) * w + x + u, u || v ? k : 3);
   }
   g.putImageData(im, 0, 0); cache.set(key, c);
-  if (cache.size > 420) cache.delete(cache.keys().next().value);
+  if (cache.size > 600) cache.delete(cache.keys().next().value);
   return c;
 }
 function draw(ctx, el, shape, u, x, y, rx, ry, o = {}) {
