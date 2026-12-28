@@ -50,8 +50,9 @@ const { chromium } = require('playwright');
     ok(lj.itens >= 3 && lj.semOuro && lj.pagou && lj.foi, 'mercador cobra e entrega', lj);
 
     // derrota: o ouro vai para o cofre uma vez só e a subida some
-    const de = await p.evaluate(async () => { const T = V2.TR; T.comeca('normal'); const g = V2.game, S = V2.save; sala(6, { tipo: 'luta' }); g.gold = 77; const antes = S.gold; for (const h of g.team) { h.hp = 1; } for (let i = 0; i < 4; i++) { g.hero.inv = 0; g.hero.hurt(9999, 1); V2.tick(120); } await new Promise((r) => setTimeout(r, 60)); V2.step(3); return { cena: V2.scene === V2.scenes.overScene, ouro: S.gold - antes, run: S.torre.run }; });
-    ok(de.cena && de.ouro === 77 && !de.run, 'derrota encerra a subida e guarda o ouro', de);
+    const de = await p.evaluate(async () => { const T = V2.TR; T.comeca('normal'); const g = V2.game, S = V2.save; sala(6, { tipo: 'luta' }); g.gold = 77; const antes = S.gold; for (const h of g.team) { h.hp = 1; } for (let i = 0; i < 4; i++) { g.hero.inv = 0; g.hero.hurt(9999, 1); V2.tick(120); } await new Promise((r) => setTimeout(r, 60)); V2.step(3); return { cena: V2.scene === V2.scenes.overScene, ouro: S.gold - antes, tinha: g.gold, run: S.torre.run }; });
+    ok(de.cena && de.tinha >= 77 && de.ouro === de.tinha && !de.run, // quem entra no lugar pode derrubar alguém e pegar moedas
+       'derrota encerra a subida e guarda o ouro', de);
   };
 
   // ---- Kanehime: o vão do sino, as duas ondas, os sinetes e a décima segunda batida

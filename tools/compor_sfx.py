@@ -224,6 +224,27 @@ def sino(d=2.1, f=116):
 SOUNDS['sino'] = sino
 SOUNDS['sinete'] = lambda: partials(0.75, 1568, [1, 1.004, 2.76, 5.4], [0.32, 0.32, 0.12, 0.05], [1, .7, .4, .2]) * env(0.75, 0.001, curve=2.2)
 
+# --- apresentação: tambor grande, pincelada no papel, carimbo, tique da contagem e rugido dos chefes
+def taiko(d=1.25):
+    corpo = mix(1.1 * thump(d, 124, 50, 3.4), 0.55 * partials(d, 60, [1, 1.59, 2.14, 2.65, 3.16], [.5, .28, .2, .14, .1], [1, .6, .4, .25, .2]))
+    return drive(mix(corpo, 0.5 * biquad(noise(0.08), 850, 0.8) * env(0.08, 0.001, curve=6)), 1.7)
+def pincel(d=0.36):
+    t = t_(d); grao = 0.62 + 0.38 * np.sin(2 * np.pi * (38 + 26 * t / d) * t)
+    return mix(whoosh(d, 3300, 1100, 0.8, 0.28) * grao, 0.35 * thump(0.08, 160, 90, 7))
+def carimbo():
+    return mix(1.1 * thump(0.22, 205, 62, 6), 0.55 * biquad(noise(0.05), 1500, 0.9) * env(0.05, 0.001, curve=6), 0.3 * partials(0.14, 410, [1, 2.3, 3.7], [0.05, 0.03, 0.02]), 0.2 * at(whoosh(0.16, 1800, 700, 0.8, 0.2), 0.04))
+def rugido(d=1.35):
+    t = t_(d); u = t / d; f = (54 + 40 * np.sin(np.pi * np.minimum(1, u * 1.25)) ** 1.5) * (1 + 0.05 * np.sin(2 * np.pi * 31 * t))
+    fase = 2 * np.pi * np.cumsum(f) / SR; serra = sum(np.sin(fase * k) / k for k in range(1, 26)); ar = noise(d)
+    boca = 1.0 * biquad(serra + 0.55 * ar, 430, 1.8) + 0.8 * biquad(serra + 0.7 * ar, 980, 2.6) + 0.35 * biquad(ar, 2300, 1.6) + 0.55 * lp1(serra, 210)
+    sobe = np.minimum(1, u / 0.12) * np.clip((1 - u) / 0.55, 0, 1) ** 1.3
+    return drive(boca * sobe, 2.2)
+SOUNDS['taiko'] = taiko
+SOUNDS['pincel'] = pincel
+SOUNDS['carimbo'] = carimbo
+SOUNDS['conta'] = lambda: mix(partials(0.05, 1980, [1, 2.41], [0.014, 0.007]), 0.25 * biquad(noise(0.02), 4200, 1.2) * env(0.02, 0.001, curve=6))
+SOUNDS['rugido'] = rugido
+
 
 def write(name, x):
     y = (norm(x) * 32767).astype('<i2')

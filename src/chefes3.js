@@ -415,6 +415,8 @@ ETYPES.sineira = {
   s: 'b_sino1', sc: 1.1, bw: 112, hp: 3300, spd: 1.1, dmg: 24, range: 700, ranged: 900, wind: 26, cd: 46, score: 26000, gold: 360, armor: 6, fly: 1, boss: 'Kanehime, a Voz do Sino', golpes: SINO, semPulso: 1,
   fala: () => { const b = J.game.bossRef; return b && b.dead ? { b: 'b_kane', nome: 'Kane', c: '#cfe0ff', side: 1, reto: 1 } : { b: 'b_sino1', nome: 'Kanehime', c: '#ffd27c', side: 1, reto: 1 }; },
   nasce(e) { e.baseY = GROUND - 22; e.y = -30; e.ang = 0.12; e.vang = 0; e.ondas = []; e.sinetes = []; e.lado = 1; e.esq = e.som = e.boca = e.pre = 0; },
+  cinema(e, t, C) { // desce presa à corrente e o tranco faz o sino falar
+    const k = C.pulou ? 1 : clamp((t - 8) / (C.rugido - 8), 0, 1), q = t - C.rugido; e.y = -30 + (e.baseY + 30) * k * k + (q > 0 && q < 24 ? -10 * abs(sin(q * 0.26)) * (1 - q / 24) : 0); e.vang = (e.vang - e.ang * 0.012) * 0.97; e.ang += e.vang; if (e.som > 0) e.som--; if (q === 0 && !C.pulou) { badala(e, 0, 0.8); e.vang += 0.02; } },
   escolhe: (e) => { const m = sorte([, { badalada: 4, queda: 3, pendulo: 3 }, { badalada: 3, queda: 3, pendulo: 2, sinos: 3, voz: 3 }, { badalada: 3, queda: 2, pendulo: 3, sinos: 2, voz: 3 }][e.form || 1]); return (e.ult = m === e.ult ? IRMA[m] : m); },
   anda(e, hr) { if (e.t % 240 === 0) e.lado *= -1; const [L, Q] = edges(), alvo = clamp(hr.x + e.lado * 130, L + 90, Q - 90), v = clamp((alvo - e.x) * 0.02, -1.6, 1.6); e.x += v; e.vang -= v * 0.0006; },
   vive(e, hr) {
