@@ -23,16 +23,24 @@ function peca(nome, x, y, o = {}) {
 // rampa de sombra a luz e cor do contorno
 const VIDRO = { gelo: [[10, 24, 78], [28, 84, 172], [70, 166, 236], [168, 230, 255], [255, 255, 255], '#d6f4ff'], veu: [[30, 10, 64], [78, 38, 152], [150, 98, 230], [222, 188, 255], [255, 250, 255], '#ecd4ff'] };
 const vidros = new Map();
+const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+// quando o navegador não deixa ler os pontos da imagem (página aberta direto do disco ou num quadro isolado), a mesma ideia só com misturas de cor
+function tinge(g, c, P) {
+  const w = c.width, h = c.height, banho = (modo, cor) => { g.globalCompositeOperation = modo; g.fillStyle = cor; g.fillRect(0, 0, w, h); };
+  banho('color', rgb(P[2])); banho('screen', rgb(P[1], 0.7)); banho('lighten', rgb(P[0]));
+  g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,255,255,.15)'; for (let y = 0; y < h; y++) for (let x = -Math.round(y * 1.4) % 46; x < w; x += 46) { g.fillRect(x, y, 5, 1); g.fillRect(x + 9, y, 1, 1); }
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-over';
+}
 // a pose do herói repintada pela luz de cada ponto, com contorno claro e uma faixa de brilho na diagonal
 function vidro(d, st, i, cor) {
   const c = J.poses.make(d, st, i, J.nivel(d), J.veste(d)), k = [d.key, st, i, cor, J.nivel(d) > 9, J.veste(d)].join(); let v = vidros.get(k); if (v) return v;
   if (vidros.size > 420) vidros.delete(vidros.keys().next().value); const P = VIDRO[cor], w = c.width, h = c.height, mk = () => { const q = document.createElement('canvas'); q.width = w; q.height = h; return [q, q.getContext('2d', { willReadFrequently: true })]; };
-  const [t, g] = mk(), [o, b] = mk(), [s, z] = mk(); g.drawImage(c, 0, 0); const I = g.getImageData(0, 0, w, h), D = I.data;
-  for (let n = 0; n < D.length; n += 4) {
+  const [t, g] = mk(), [o, b] = mk(), [s, z] = mk(); g.drawImage(c, 0, 0); let I = null; try { I = g.getImageData(0, 0, w, h); } catch (e) { tinge(g, c, P); }
+  const D = I ? I.data : []; for (let n = 0; n < D.length; n += 4) {
     if (!D[n + 3]) continue; const x = n / 4 % w, y = n / 4 / w | 0, faixa = (x + y * 1.4) % 46; let l = (D[n] * 0.34 + D[n + 1] * 0.5 + D[n + 2] * 0.16) / 255; l = Math.pow(l, 0.72) + (faixa < 5 ? 0.16 : faixa > 8 && faixa < 10 ? 0.1 : 0);
     const u = min(3.999, max(0, l * 4)), q = u | 0, f = u - q; for (let m = 0; m < 3; m++) D[n + m] = P[q][m] + (P[q + 1][m] - P[q][m]) * f;
   }
-  g.putImageData(I, 0, 0); z.drawImage(c, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = P[5]; z.fillRect(0, 0, w, h); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) b.drawImage(s, x, y); b.drawImage(t, 0, 0); vidros.set(k, o); return o;
+  if (I) g.putImageData(I, 0, 0); z.drawImage(c, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = P[5]; z.fillRect(0, 0, w, h); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) b.drawImage(s, x, y); b.drawImage(t, 0, 0); vidros.set(k, o); return o;
 }
 function figura(d, st, i, x, y, o = {}) { // x, y na tela
   const c = vidro(d, st, i, o.cor || 'gelo'), s = o.sc || 1; ctx.save(); ctx.translate(R(x), R(y)); if (o.rot) ctx.rotate(o.rot); ctx.scale((o.face || 1) * s, s); ctx.globalAlpha = o.alpha ?? 1; ctx.drawImage(c, -J.poses.X, -J.poses.Y);

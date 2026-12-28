@@ -1,5 +1,6 @@
 // Fluidez: golpes e notas nascem num trabalhador separado, iguais aos do quadro; sem Worker tudo continua funcionando;
-// as portas da passagem seguram a fase até os desenhos ficarem prontos; e telas rápidas não redesenham quadro repetido.
+// as portas da passagem seguram a fase até os desenhos ficarem prontos; telas rápidas não redesenham quadro repetido; e o jogo
+// funciona onde o navegador não deixa ler os pontos das imagens.
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--autoplay-policy=no-user-gesture-required'] }), errs = [];
@@ -44,5 +45,9 @@ const { chromium } = require('playwright');
   ok(so(v.treme, 1) && so(v.safari, 1), 'tela de 60 Hz: um passo por quadro, mesmo com o relógio tremendo', [v.treme, v.safari]);
   ok(v.rapida.soma[0] === 360 && v.rapida.soma[1] === 360 && v.rapida.desenhos === 360, 'tela de 120 Hz: mesma velocidade, sem redesenhar quadro repetido', v.rapida);
   ok(so(v.lenta, 2), 'tela de 30 quadros: dois passos por quadro', v.lenta); ok(v.depois.slice(2).every((n) => n === 1), 'depois de um trecho pesado o jogo não corre', v.depois);
+  // ---- página aberta direto do disco ou num quadro isolado: o navegador não deixa ler os pontos das imagens, e nada pode sumir
+  const z = await abre(() => { CanvasRenderingContext2D.prototype.getImageData = () => { throw new DOMException('imagem de outro site', 'SecurityError'); }; });
+  const y = await z.evaluate(() => { window.__manual = true; const c = V2.CH3.vidro(V2.HEROES[0], 'cut', 3, 'veu'); let n = 0; for (const f of [7, 8, 9]) { V2.start(f); V2.game.team.forEach((h) => { h.hp = h.maxHp = 1e6; }); V2.K.ArrowRight = true; for (let i = 0; i < 8; i++) { V2.step(40); n++; } V2.K.ArrowRight = false; } return { vidro: c.width > 20, n, quadro: V2.game.frame }; });
+  ok(y.vidro && y.n === 24 && y.quadro > 200, 'sem poder ler pixels, o Capítulo 3 é desenhado inteiro', y);
   await b.close(); console.log(errs.length ? errs.join('\n') : 'FLUIDEZ OK'); process.exit(errs.length ? 1 : 0);
 })();
