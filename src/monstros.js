@@ -13,7 +13,7 @@ window.RoninMonstros = (atlas, meta) => {
     m_wyvern: ['asas', 0, 0, 11], m_dragon_s: ['asas', 0, 0, 12], b_dragon: ['asas', 0, 0, 17], b_wyvern: ['asas', 0, 0, 20], b_demon: ['asas', 0, 0, 14], m_bat_g: ['asas', 0.2, 3, 4],
     b_serpent: ['onda', 0, 0, 7], m_monk: ['pesado', 0.16, 2, 1], m_golem_w: ['pesado', 0.28, 4, 2], m_golem_y: ['pesado', 0.3, 6, 2], m_golem_g: ['pesado', 0.26, 5, 2], b_golem: ['pesado', 0.3, 7, 2], b_shogun: ['pesado', 0.3, 6, 2], e_ogre: ['pesado', 0.26, 6, 2],
     m_knight_w: ['pesado', 0.26, 4, 1], m_knight_b: ['pesado', 0.27, 4, 1],
-    m_coelho: ['gosma', 0, 3, 1], m_daruma: ['fixo', 0, 0, 0], m_mask_w: ['fixo', 0, 0, 0], m_mask_r: ['fixo', 0, 0, 0], m_espelho: ['fixo', 0, 0, 0], b_daruma: ['fixo', 0, 0, 0], b_omote1: ['fixo', 0, 0, 0],
+    m_coelho: ['gosma', 0, 3, 1], m_daruma: ['fixo', 0, 0, 0], m_mask_w: ['fixo', 0, 0, 0], m_mask_r: ['fixo', 0, 0, 0], m_espelho: ['fixo', 0, 0, 0], b_daruma: ['fixo', 0, 0, 0], b_omote1: ['fixo', 0, 0, 0], b_sino1: ['fixo', 0, 0, 0], b_kane: ['fixo', 0, 0, 0],
   };
   const FR = { idle: 8, walk: 8, wind: 4, atk: 6, hurt: 3 }, PAD = 26;
   const cache = new Map(), base = new Map();

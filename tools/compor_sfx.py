@@ -217,6 +217,13 @@ SOUNDS['ui_move'] = lambda: mix(biquad(noise(0.05), 1700, 6) * env(0.05, 0.001, 
 SOUNDS['ui_ok'] = lambda: mix(pluck(587, 0.35, 0.6), 0.9 * at(pluck(880, 0.45, 0.6), 0.07))
 SOUNDS['ui_deny'] = lambda: mix(thump(0.12, 150, 90, 5), at(thump(0.14, 130, 70, 5), 0.1), 0.4 * lp1(noise(0.05), 800) * env(0.05, 0.001))
 
+# --- sinos: o grande tem pares de parciais quase iguais, que batem entre si (o "respiro" dos sinos de templo)
+def sino(d=2.1, f=116):
+    corpo = partials(d, f, [0.5, 1, 1.006, 1.19, 1.5, 2, 2.013, 2.52, 2.98, 4.1, 5.3], [1.5, 1.3, 1.3, .8, .6, .7, .7, .35, .3, .18, .12], [.5, 1, .8, .55, .3, .6, .5, .3, .25, .2, .14])
+    return mix(corpo * env(d, 0.002, curve=1.6), 0.9 * thump(0.16, 170, 60, 5), 0.35 * lp1(noise(0.05), 2600) * env(0.05, 0.001))
+SOUNDS['sino'] = sino
+SOUNDS['sinete'] = lambda: partials(0.75, 1568, [1, 1.004, 2.76, 5.4], [0.32, 0.32, 0.12, 0.05], [1, .7, .4, .2]) * env(0.75, 0.001, curve=2.2)
+
 
 def write(name, x):
     y = (norm(x) * 32767).astype('<i2')

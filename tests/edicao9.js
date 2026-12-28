@@ -38,7 +38,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
     return out;
   });
   const ruins = Object.entries(chefes).filter(([, r]) => r.n > 690 || r.t > 1190 || !r.aviso || !r.solto || Math.abs(r.y) > 60 || !r.dentro || (r.first && r.first < 30));
-  ok(Object.keys(chefes).length === 39 && !ruins.length, '13 chefes × 3 fases: golpe com aviso de pelo menos meio segundo e volta ao normal', ruins);
+  ok(Object.keys(chefes).length === 42 && !ruins.length, '14 chefes × 3 fases: golpe com aviso de pelo menos meio segundo e volta ao normal', ruins);
   const perigo = Object.entries(chefes).filter(([, r]) => r.dano > 0).length; ok(perigo >= 32, 'parado, o herói apanha (' + perigo + ' de 39)', chefes);
   // chefe derrotado no meio do golpe não deixa a tela escura nem perigos soltos
   const morto = await p.evaluate(() => {
@@ -59,13 +59,13 @@ require('fs').mkdirSync(OUT, { recursive: true });
   // ---- história: aparece uma vez, avança, pula e não trava; todas as falas têm quem fale
   const hist = await p.evaluate(() => {
     V2.save.hist = {}; V2.save.unlocked = 7; const o = { fases: Object.keys(RoninHistoria).length, longas: [] };
-    for (const [f, c] of Object.entries(RoninHistoria)) for (const k of ['ini', 'chefe', 'fim']) { V2.start(+f - 1); V2.game.story = true; V2.tick(2); if (!V2.startTalk(k) || V2.game.talk.cast.some((q, i) => !q && c[k][i][0] !== '*')) o.longas.push(f + k); for (const [, t] of c[k]) if (t.length > 118) o.longas.push(t); V2.tick(1); }
+    for (const [f, c] of Object.entries(RoninHistoria)) for (const k of ['ini', 'chefe', 'fim'].filter((k) => c[k] || f !== '98')) { if (f === '98') V2.TR.comeca('normal'); else V2.start(+f - 1); V2.game.story = true; V2.tick(2); if (!V2.startTalk(k) || V2.game.talk.cast.some((q, i) => !q && c[k][i][0] !== '*')) o.longas.push(f + k); for (const [, t] of c[k]) if (t.length > 118) o.longas.push(t); V2.tick(1); }
     V2.save.hist = {}; V2.scenes.mapScene.sel = 0; V2.setScene(V2.scenes.mapScene); V2.tick(3); V2.KP.ok = true; V2.tick(1); let n = 0; while (!V2.game.talk && n++ < 200) V2.tick(1); o.abriu = n; const f0 = V2.game.frame; V2.tick(50); o.parou = V2.game.frame === f0;
     let k = 0; while (V2.game.talk && k++ < 40) { V2.tick(16); V2.KP.atk = true; V2.tick(1); } o.toques = k; V2.tick(20); o.segue = V2.game.frame > f0;
     V2.setScene(V2.scenes.mapScene); V2.tick(3); V2.KP.ok = true; V2.tick(140); o.repete = !!V2.game.talk;
     V2.setScene(V2.scenes.mapScene); V2.tick(3); V2.KP.tag = true; V2.tick(1); V2.KP.ok = true; V2.tick(140); o.rever = !!V2.game.talk; V2.KP.pause = true; V2.tick(1); o.pulou = !V2.game.talk && !V2.scenes.stageScene.paused; return o;
   });
-  ok(hist.fases === 10 && !hist.longas.length && hist.abriu < 120 && hist.parou && hist.toques < 12 && hist.segue && !hist.repete && hist.rever && hist.pulou, 'conversas da história', hist);
+  ok(hist.fases === 11 && !hist.longas.length && hist.abriu < 120 && hist.parou && hist.toques < 12 && hist.segue && !hist.repete && hist.rever && hist.pulou, 'conversas da história', hist);
 
   // ---- controle: anda, ataca, pausa, menus; soltar o controle pausa a luta
   const pad = await p.evaluate(() => {

@@ -252,7 +252,7 @@ window.RoninMusica = (() => {
       cur = c; tick();
     },
     intensity(v) { if (Math.abs(v - inten) > 0.01) { inten = v; level(); } },
-    prepara,
+    prepara, tem: (n) => !!TRACKS[n],
     // gera uma nota da fila; devolve quantas faltam
     adianta() { const e = espera.shift(); if (e && AC) sample(e[0], e[1]); return espera.length; },
     set(enabled, d = 1) { if (enabled !== on || d !== duck) { on = enabled; duck = d; level(); } },

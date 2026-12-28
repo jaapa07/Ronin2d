@@ -20,6 +20,14 @@ const styles={
  touya:[8,32,31,'814531','352135','d99646','a1f773'],
  goro:[-31,31,35,'962238','41192e','fb473d','ffbf62']
 };
+// trajes ganhos na Torre do Véu: trocam as cores do pano, para qualquer herói (principal, sombra, luz, detalhe)
+const TRAJES={
+ lampiao:{nome:'Lampião',cores:['c4501c','4a1420','ff9a3c','ffe9a0']},
+ jardim:{nome:'Jardim',cores:['2f8a5a','123a38','86e08a','ffd0e0']},
+ bronze:{nome:'Bronze',cores:['8a5a2c','33201c','d8a050','7fe0d0']},
+ nuvem:{nome:'Nuvem',cores:['b8c4e8','4a5a94','ffffff','7fc8ff']},
+ veu:{nome:'Véu',cores:['3a1c6e','150a30','b07af0','ffd6ff']}
+};
 const states=['idle','run','jump','dash','guard','charge','hurt','dead','cut','back','finish','lift','sweep','air','rush','dive','cast','power'];
 const cache=new Map(), W=176,H=144,X=72,Y=110;
 function make(d,state,j,lv=1,wear=[-1,-1,-1]){
@@ -29,7 +37,7 @@ function make(d,state,j,lv=1,wear=[-1,-1,-1]){
  if(cache.size>500)cache.delete(cache.keys().next().value);
  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
  const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;g.translate(X,Y);
- const k=d.key, [off,hw,hh,...pal]=styles[k], [main,dark,light,gold]=pal.map(v=>'#'+v);
+ const k=d.key, [off,hw,hh,...pal]=styles[k], [main,dark,light,gold]=(TRAJES[wear[3]]?TRAJES[wear[3]].cores:pal).map(v=>'#'+v);
  const ink='#110e24', navy='#24203b', edge='#4c4863', cream='#ffddae';
  const R=Math.round, sin=Math.sin,cos=Math.cos, pi=Math.PI, a=j*pi/4,u=j/7;
  function box(c,x,y,w,h){g.fillStyle=c;g.fillRect(R(x),R(y),w,h)}
@@ -253,5 +261,5 @@ function make(d,state,j,lv=1,wear=[-1,-1,-1]){
  }
  cache.set(key,canvas);return canvas;
 }
-return {make,states,W,H,X,Y,size:()=>cache.size};
+return {make,states,styles,TRAJES,W,H,X,Y,size:()=>cache.size};
 };

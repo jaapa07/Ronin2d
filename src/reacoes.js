@@ -154,7 +154,7 @@ function estiloDe(id, base = 2.8) {
   const r = nota(E.v); if (r > E.r) { E.sobe = 24; if (r > 2) play('spark', 0.7, 0.9 + r * 0.1); if (r > E.best) { E.best = r; J.statMax('estilo', r); } } E.r = r;
 }
 // levar dano derruba um nível inteiro
-function estiloCai() { const E = J.game.estilo; if (!E) return; E.v = E.r ? LIM[E.r - 1] + 4 : 0; E.r = nota(E.v); }
+function estiloCai() { const E = J.game.estilo; if (!E || J.rl('bandeira')) return; E.v = E.r ? LIM[E.r - 1] + 4 : 0; E.r = nota(E.v); }
 // bônus: SP por acerto e moedas
 const estiloSP = () => 1 + 0.12 * (J.game.estilo ? J.game.estilo.r : 0);
 

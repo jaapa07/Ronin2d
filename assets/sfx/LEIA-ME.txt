@@ -1,4 +1,4 @@
 Efeitos sonoros autorais do Ronin do Véu, gerados por tools/compor_sfx.py
 (síntese própria: ruído filtrado, osciladores, parciais inarmônicos e corda Karplus-Strong).
 Nenhum sample de terceiros. Para regerar: python3 tools/compor_sfx.py
-WAV mono, 16 bits, 32 kHz. 47 arquivos.
+WAV mono, 16 bits, 32 kHz. 49 arquivos.

@@ -348,11 +348,145 @@ const GRANDES = {
 };
 SIG.omote = { get nome() { return G1().nome; }, get dica() { return G1().dica; }, get c() { return G1().c; }, go: (e) => GRANDES[e.form || 1].go(e) };
 const G1 = () => { const b = J.game.bossRef; return GRANDES[(b && b.type === 'omote' && b.form) || 1]; };
+// ============================================================ 4. Kanehime, a Voz do Sino (topo da Torre do Véu)
+// Um sino oco na ponta de uma corrente. A luta ensina uma regra só: quando ele cai, o meio é o único lugar seguro.
+const OCO = 28, ABA = 78, SOM = ['#ffc85a', '#9fd8ff']; // raio do vão, raio da borda, cores da onda baixa (pule) e da alta (fique no chão)
+const suave = (k) => k * k * (3 - 2 * k);
+function badala(e, alta = 0, vol = 1) { if (!play(alta ? 'sinete' : 'sino', vol, alta ? 0.8 : [1, 1.04, 0.94, 0.84][e.form || 1])) play('armor', vol, alta ? 1.5 : 0.5); e.som = 16; e.vang += (e.ang > 0 ? -1 : 1) * 0.012; }
+const onda = (e, x, alta, o) => e.ondas.push(Object.assign({ x, r: 22, v: 4.5 + 0.3 * (e.form || 1), alta, k: 0.7, ja: 0 }, o));
+function coluna(e, x, w, espera, k) {
+  hazard(x, w, espera, () => { if (e.dead) return; const hr = heroi(); addFx('v_spark2', x, GROUND, { life: 20 }).som = w; burst(x, GROUND - 6, '#ffe2a0', 6, 4); if (abs(hr.x - x) < w / 2 && !hr.dead) foeHit(e, k, 0, 2, -5); }, SOM[0]);
+}
+function cai(e, fim, k = 1.2, vao = OCO) {
+  const hr = heroi(), d = abs(hr.x - e.x), dentro = d < vao && !hr.dead; e.y = GROUND; e.mira = null; e.esq = 1; e.ang = e.vang = 0; shake(11, 24); play('boom', 1, 0.7); badala(e); J.freio(4);
+  for (const s of [-1, 1]) burst(e.x + s * 56, GROUND - 4, '#ffce8a', 16, 5); anel(e.x, GROUND - 30, 130, '#ffd27c', 22, 4); later(10, () => { if (!e.dead) onda(e, e.x, 0, { r: 50 }); });
+  if (dentro) hr.inv = max(hr.inv || 0, 24); else if (d < ABA && grounded(hr, 90)) foeHit(e, k, hr.x < e.x ? -1 : 1, 9, -6);
+  if (fim) { tonto(e, dentro ? 175 : 90, dentro ? 'DENTRO DO SINO: BATA!' : 'PRESA NO CHÃO: BATA!'); e.dentro = dentro ? 1 : 0; }
+}
+const SINO = {
+  // ondas baixas e altas, cada uma com a sua cor, a sua seta e a sua nota
+  badalada(e) {
+    const f = e.form || 1, n = 2 + f, P = [0, 44, 38, 31][f], S = []; for (let i = 0; i < n; i++) S.push(i && Math.random() < 0.5 && !(S[i - 1] && S[i - 2]) ? 1 : 0); if (!S.includes(1)) S[n - 1] = 1;
+    e.atkDur = 14 + n * P; e.pre = 1;
+    e.atkUpdate = () => { const q = e.st - 14, i = q / P; if (q >= 0 && q % P === 0 && i < n) { badala(e, S[i]); onda(e, e.x, S[i]); shake(S[i] ? 2 : 5, 9); anel(e.x, e.y - 70, 96, SOM[S[i]], 20); e.boca = 16; e.pre = i + 1 < n ? S[i + 1] + 1 : 0; } };
+  },
+  // sobe pela corrente, mira e despenca: a borda esmaga, o meio é oco
+  queda(e) {
+    const n = e.form || 1, P = 94, G = J.game; let x = e.x, lado = 0; e.atkDur = n * P + 4;
+    e.atkUpdate = () => {
+      const hr = heroi(), k = (e.st - 1) / P | 0, q = (e.st - 1) % P; if (k >= n) return;
+      if (q === 0) { play('dash', 0.7, 0.5); e.y1 = e.y; lado = pick([-1, 1]) * rnd(40, 58); if (hr.x < G.minX + 130) lado = abs(lado); if (hr.x > G.maxX - 130) lado = -abs(lado); }
+      if (q < 22) { e.y = e.y1 - (q / 21) ** 2 * (e.y1 + 60); return; }
+      if (q < 67) { if (q === 22) x = hr.x + lado * 2.4; if (q < 46) x += clamp(hr.x + lado - x, -6, 6); e.x = x = clamp(x, G.minX + 86, G.maxX - 86); e.y = -60; e.mira = { x, k: (q - 22) / 45, trava: q >= 46 }; if (q === 46) play('spark', 0.8, 0.7); return; }
+      if (q < 75) e.y = -60 + (GROUND + 60) * ((q - 66) / 9) ** 2; else if (q === 75) cai(e, k === n - 1);
+    };
+  },
+  // vira um pêndulo: baixo no meio, alto nas pontas
+  pendulo(e) {
+    const f = e.form || 1, n = 2 + f, P = [0, 58, 51, 45][f], hr = heroi(), G = J.game, px = clamp(hr.x, G.minX + 170, G.maxX - 170), Y = -46, C = GROUND - 6 - Y, A = 0.66, s = e.x < px ? -1 : 1, M = 42, x0 = e.x, y0 = e.y; let ja = -1, toque = -1;
+    const em = (a) => [px + sin(a) * C, Y + cos(a) * C]; e.atkDur = M + n * P + 4; play('charge', 0.6, 0.8); warn({ kind: 'rota', path: (u) => { const [x, y] = em(s * A * (1 - 2 * u)); return [x, y - 40]; }, life: M + 16, c: SOM[0] });
+    e.atkUpdate = () => {
+      e.preso = 1; if (e.st <= M) { const k = suave(e.st / M), [x, y] = em(s * A); e.x = x0 + (x - x0) * k; e.y = y0 + (y - y0) * k; e.ang = s * A * k; return; }
+      const q = min(n, (e.st - M) / P), i = min(n - 1, q | 0), a = s * A * cos(q * PI), vai = i % 2 ? s : -s; [e.x, e.y] = em(a); e.ang = a; e.vang = 0; if (q >= n) return;
+      if (toque !== i && q - i > 0.47) { toque = i; badala(e, 0, 0.8); shake(5, 9); for (let j = 0; j < 3; j++) burst(e.x + (j - 1) * 30, GROUND - 3, j % 2 ? '#fff0b0' : '#ffb04a', 7, 5); }
+      const mx = e.x - sin(a) * 54, my = e.y - cos(a) * 54, b = hr.box(), cx = clamp(mx, b[0], b[0] + b[2]), cy = clamp(my, b[1], b[1] + b[3]); if (ja !== i && Math.hypot(cx - mx, cy - my) < 54) { ja = i; foeHit(e, 1.05, vai, 9, -6); }
+      if (e.st % 3 === 0) J.parts.push({ x: e.x + rnd(-30, 30), y: e.y - rnd(0, 20), vx: vai * -1.5, vy: rnd(-1, 0.5), t: 0, life: 20, c: e.st % 2 ? '#ffd27c' : '#8a6a3a', g: 0.06, sz: 2 });
+    };
+  },
+  // sinetes na linha vermelha: calar todos antes do toque deixa o sino grande sem voz
+  sinos(e) {
+    const f = e.form || 1, n = 1 + f, T0 = 190 - f * 10, [L, Q] = edges(), hr = heroi(), D = min((Q - L - 60) / n, 128), c = clamp(hr.x, L + 30 + D * n / 2, Q - 30 - D * n / 2); e.calada = 0; e.atkDur = T0 + 26;
+    e.sinetes = Array.from({ length: n }, (_, i) => ({ x: c + D * (i - (n - 1) / 2) + rnd(-12, 12), y: -30, yf: GROUND - (i % 2 ? 96 : 40), t: -i * 6, v: 1, vy: -3, rot: 0 })); callout('Cale os sinetes', 'Antes que toquem juntos', '#ff8a8a');
+    e.atkUpdate = () => {
+      for (const s of e.sinetes) { s.t++; if (s.v) s.y = s.t < 0 ? -30 : s.t < 24 ? -30 + (s.yf + 30) * suave(s.t / 24) : s.yf + sin(s.t * 0.08) * 2; else { s.vy += 0.4; s.y += s.vy; s.rot += 0.22; } }
+      if (e.calada && ++e.calada > 12) { e.calada = 0; e.sinetes = []; badala(e, 1); tonto(e, 150, 'SILÊNCIO: BATA AGORA!'); return; }
+      if (f > 2 && e.st % 60 === 40 && e.st < T0 - 20) { badala(e, 0, 0.7); onda(e, e.x, 0); }
+      if (e.st === T0) { for (const s of e.sinetes) if (s.v) { s.v = 0; anel(s.x, s.y, 92, '#ff6a6a', 22, 5); anel(s.x, s.y, 60, '#ffffff', 16); burst(s.x, s.y, '#ff9a8a', 14, 5); if (Math.hypot(hr.x - s.x, hr.y - 28 - s.y) < 88) foeHit(e, 0.9, hr.x < s.x ? -1 : 1, 6, -5); } badala(e, 1, 1.2); shake(6, 14); e.boca = 20; }
+    };
+  },
+  // colunas de som alternadas, no compasso
+  voz(e) {
+    const f = e.form || 1, n = 3 + f, P = [0, 48, 43, 37][f], [L, Q] = edges(), C = 60, s0 = pick([0, 1]); e.atkDur = 8 + n * P + 30;
+    e.atkUpdate = () => { const q = e.st - 8; e.boca = 8; if (q >= 0 && q % P === 0 && q / P < n) { play('sinete', 0.6, 0.55 + 0.07 * (q / P)); for (let i = (q / P + s0) % 2; L + C * i < Q; i += 2) coluna(e, L + C * (i + 0.5), C - 8, P, 0.75); } if (q > 0 && q % P === 0 && q / P <= n) { badala(e, 0, 0.5); shake(3, 6); } };
+  },
+};
+const IRMA = { queda: 'badalada', badalada: 'pendulo', pendulo: 'queda', sinos: 'voz', voz: 'sinos' };
+ETYPES.sineira = {
+  s: 'b_sino1', sc: 1.1, bw: 112, hp: 3300, spd: 1.1, dmg: 24, range: 700, ranged: 900, wind: 26, cd: 46, score: 26000, gold: 360, armor: 6, fly: 1, boss: 'Kanehime, a Voz do Sino', golpes: SINO, semPulso: 1,
+  fala: () => { const b = J.game.bossRef; return b && b.dead ? { b: 'b_kane', nome: 'Kane', c: '#cfe0ff', side: 1, reto: 1 } : { b: 'b_sino1', nome: 'Kanehime', c: '#ffd27c', side: 1, reto: 1 }; },
+  nasce(e) { e.baseY = GROUND - 22; e.y = -30; e.ang = 0.12; e.vang = 0; e.ondas = []; e.sinetes = []; e.lado = 1; e.esq = e.som = e.boca = e.pre = 0; },
+  escolhe: (e) => { const m = sorte([, { badalada: 4, queda: 3, pendulo: 3 }, { badalada: 3, queda: 3, pendulo: 2, sinos: 3, voz: 3 }, { badalada: 3, queda: 2, pendulo: 3, sinos: 2, voz: 3 }][e.form || 1]); return (e.ult = m === e.ult ? IRMA[m] : m); },
+  anda(e, hr) { if (e.t % 240 === 0) e.lado *= -1; const [L, Q] = edges(), alvo = clamp(hr.x + e.lado * 130, L + 90, Q - 90), v = clamp((alvo - e.x) * 0.02, -1.6, 1.6); e.x += v; e.vang -= v * 0.0006; },
+  vive(e, hr) {
+    if (!e.preso) { e.vang = (e.vang - e.ang * 0.012) * 0.965; e.ang += e.vang; } if (e.som > 0) e.som--; if (e.boca > 0) e.boca--; if (e.esq > 0) e.esq = max(0, e.esq - 0.08);
+    if (e.state === 'walk' || e.state === 'wind' || e.change > 0) e.y += (e.baseY + sin(e.t * 0.035) * 4 - e.y) * 0.1; if (e.state === 'down') e.y += (GROUND - e.y) * 0.3; else e.dentro = 0;
+    for (const o of e.ondas) { const r0 = o.r, d = abs(hr.x - o.x); o.r += o.v; if (!o.ja && d > r0 - 5 && d <= o.r + 5 && !hr.dead && (o.alta ? hr.y < GROUND - 10 : hr.y > GROUND - 26)) { o.ja = 1; foeHit(e, o.k, hr.x < o.x ? -1 : 1, 6, -4); } } e.ondas = e.ondas.filter((o) => o.r < 540);
+  },
+  caixas(e) { const L = e.sinetes.filter((s) => s.v && s.t > 14).map((s) => Object.assign([s.x - 17, s.y - 26, 34, 44], { s })), q = 78 * e.sc; L.push([e.x - sin(e.ang) * q - 46, e.y - cos(e.ang) * q - 66, 92, 136]); return L; },
+  bateu(e, h) { const s = e.toque && e.toque.s; if (!s || !s.v) { e.vang += (h.x < e.x ? 1 : -1) * 0.003; return; } s.v = 0; play('sinete', 1, 1.25); burst(s.x, s.y, '#ffe2a0', 12, 4); pop(s.x, s.y - 26, 'TLIM', '#ffe2a0', true); if (e.sinetes.every((q) => !q.v)) e.calada = 1; },
+  larga(e) { e.mira = null; e.sinetes = []; e.horas = null; e.preso = 0; e.pre = 0; e.dentro = 0; },
+  muda(e, f) { ETYPES.sineira.larga(e); J.clarao(14, '#ffffff'); badala(e); play('boom', 1, 0.8); shake(9, 26); zoomTo(0.7); for (let i = 0; i < 34; i++) J.parts.push({ x: e.x + rnd(-44, 44), y: e.y - rnd(20, 150), vx: rnd(-5, 5), vy: rnd(-6, 0), t: 0, life: 50, c: ['#ffe6a4', '#a0682e', '#54a088', '#e8fbff'][i % 4], g: 0.2, sz: 2 + i % 3 }); },
+  morto(e) { // o bronze racha, parte ao meio, e quem estava dentro sai
+    const G = J.game; if (!e.fim) { e.fim = 0; ETYPES.sineira.larga(e); e.ondas = []; e.x = clamp(e.x, G.minX + 130, G.maxX - 130); G.waveDelay = max(G.waveDelay || 0, 250); } const t = ++e.fim; e.vx = 0; e.fade = 1; e.ang *= 0.9; if (e.som > 0) e.som--; e.y += (GROUND - e.y) * 0.12;
+    if (t < 96 && t % 13 === 1) { badala(e, 0, 0.45); shake(3, 8); burst(e.x + rnd(-46, 46), e.y - rnd(20, 150), '#e8fbff', 9, 4); }
+    if (t === 96) { e.y = GROUND; J.clarao(26, '#fff8e8'); play('ult', 0.9, 0.8); badala(e); shake(10, 28); anel(e.x, GROUND - 80, 230, '#ffe2ab', 40, 6); burst(e.x, GROUND - 80, '#ffffff', 40, 7); }
+    if (t >= 130 && t < 226 && (t - 130) % 16 === 0) play('sinete', 0.55, [0.75, 0.84, 1, 1.12, 1.26, 1.5][(t - 130) / 16]);
+  },
+  desenha: desenhaSino, porCima: frenteSino,
+};
+FORMAS.sineira = ['O Despertar', '#8fd8ff', 6, 'Meia-noite sem Fim'];
+SIG.sineira = { nome: 'As Doze Badaladas', dica: 'Fuja de onze. Na última, fique embaixo do sino', c: '#ffe2ab', go(e) {
+  const G = J.game, [L, Q] = edges(), cx = clamp((L + Q) / 2, G.minX + 110, G.maxX - 110), x0 = e.x, y0 = e.y, C = 58, T = [66]; for (let i = 1; i < 11; i++) T.push(T[i - 1] + max(17, 28 - i)); const oit = T[10] + 14, fim = oit + 118; e.atkDur = fim + 6; e.horas = 0;
+  e.atkUpdate = () => {
+    const t = e.st, hr = heroi(); if (t <= 34) { const k = suave(t / 34); e.x = x0 + (cx - x0) * k; e.y = y0 + (GROUND - 84 - y0) * k; return; }
+    for (let i = 0; i < 11; i++) { if (t === T[i] - 28) for (let c = i % 3; L + C * c < Q; c += 3) coluna(e, L + C * (c + 0.5), C - 8, 28, 0.7); if (t === T[i]) { e.horas = i + 1; badala(e, 0, 0.5 + i * 0.04); shake(2, 5); e.boca = 12; } }
+    if (t === oit) { callout('A décima segunda!', 'Fique embaixo do sino', '#7dffb0'); warn({ x: cx - OCO - 8, y: GROUND - 120, w: OCO * 2 + 16, h: 120, life: fim - t, c: '#7dffb0', safe: 1 }); play('charge', 0.8, 0.6); for (let x = cx + 70; x < Q + 26; x += 52) hazard(x, 48, fim - t, () => {}, '#ff6a4a'); for (let x = cx - 70; x > L - 26; x -= 52) hazard(x, 48, fim - t, () => {}, '#ff6a4a'); }
+    if (t > oit) { const q = t - oit; e.y = t > fim - 10 ? -70 + (GROUND + 70) * ((t - fim + 10) / 10) ** 2 : GROUND - 84 - suave(min(1, q / 44)) * (GROUND - 14); }
+    if (t === fim) { e.horas = 12; const fora = abs(hr.x - cx) > OCO + 9; for (let x = cx + 70; x < Q + 26; x += 52) addFx('v_spark2', x, GROUND, { life: 26 }).som = 48; for (let x = cx - 70; x > L - 26; x -= 52) addFx('v_spark2', x, GROUND, { life: 26 }).som = 48; J.clarao(9, '#ffe2ab'); zoomTo(0.7); if (fora) foeHit(e, 1.5, hr.x < cx ? -1 : 1, 9, -7); cai(e, 1, 0, OCO + 9); }
+  };
+} };
+function corrente(x, y, a) { // elos da alça até o teto, seguindo a inclinação do sino
+  const n = min(34, Math.ceil((y + 16) / (cos(a) * 11))); for (let i = 0; i < n; i++) { const d = i * 11 + 4; ctx.save(); ctx.translate(R(x - sin(a) * d), R(y - cos(a) * d)); ctx.rotate(-a);
+    if (i % 2) { ctx.fillStyle = '#0c0616'; ctx.fillRect(-3, -8, 6, 16); ctx.fillStyle = '#7484a4'; ctx.fillRect(-2, -7, 4, 14); ctx.fillStyle = '#d4deee'; ctx.fillRect(-1, -6, 1, 11); }
+    else for (const [w, c] of [[6, '#0c0616'], [3, '#5a6684']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(0, 0, 5, 7, 0, 0, 7); ctx.stroke(); } ctx.restore(); }
+}
+function corpoSino(e, o, alpha) {
+  const f = e.dead ? 3 : e.form || 1, sc = e.sc, a = e.ang, t = e.anim, down = e.state === 'down' && !e.dead, treme = e.change > 0 || (e.dead && e.fim < 96) ? 3 : e.som > 4 ? e.som * 0.12 : 0, x = e.x + (o.ox || 0) + rnd(-treme, treme);
+  peca('b_sino' + f, x, e.y, { sc, pivo: 0, rot: -a + (down ? 0.025 * sin(t * 0.16) : 0), sx: 1 + 0.12 * e.esq, sy: 1 - 0.14 * e.esq, flash: e.change > 30 ? 0.9 : o.flash, alpha, tint: e.freeze > 0 ? o.tint : null });
+  const p = (h) => [x - J.camX - sin(a) * h * sc, e.y - cos(a) * h * sc], [bx, by] = p(f > 2 ? 48 : 46); if (e.boca > 0 && f > 1) halo(bx, by, 34 + 8 * sin(t * 0.7), '#bfe8ff', 0.7 * min(1, e.boca / 6)); if (f > 1) { const [ox, oy] = p(f > 2 ? 60 : 63); halo(ox, oy, 46, f > 2 ? '#b0a0ff' : '#8fd0ff', 0.26 + 0.1 * sin(t * 0.1)); }
+  if (f > 2 && !e.dead && t % 5 === 0) J.parts.push({ x: e.x + rnd(-46, 46), y: e.y - rnd(10, 140), vx: rnd(-0.3, 0.3), vy: -1, t: 0, life: 28, c: t % 2 ? '#bfe8ff' : '#ffe6a4', g: -0.01, sz: 2 });
+}
+function metade(e, s, th, a) { const m = META.b_sino4, sc = e.sc, w = m[2] * sc / 2, h = m[3] * sc; ctx.save(); ctx.translate(R(e.x - J.camX + s * w * 0.86), GROUND); ctx.rotate(s * th); ctx.translate(-s * w * 0.86, 0); ctx.beginPath(); ctx.rect(s < 0 ? -w - 3 : 0, -h - 3, w + 3, h + 6); ctx.clip(); spr('b_sino4', 0, 0, { screen: 1, sc, alpha: a }); ctx.restore(); }
+function desenhaSino(e, o) {
+  const sc = e.sc, x = e.x - J.camX, t = e.anim, m = e.dead ? e.fim || 0 : 0, f = e.form || 1; e.o = o;
+  if (m > 96) { // as duas metades tombam e ela aparece no meio
+    const k = min(1, (m - 96) / 34), a = clamp((260 - m) / 50, 0, 1), th = k * k * 1.42 - (m > 130 && m < 142 ? 0.06 * sin((m - 130) / 12 * PI) : 0); if (m === 131) { shake(6, 12); play('boom', 0.7, 0.9); } if (a > 0) for (const s of [-1, 1]) metade(e, s, th, a);
+    const y = GROUND - 4 - 24 * suave(min(1, (m - 96) / 90)) + sin(m * 0.05) * 3; halo(x, y - 44, 120, '#cfe0ff', 0.5); halo(x, y - 40, 60, '#ffe2ab', 0.35); spr('b_kane', x, y, { screen: 1, sc: 1.1, alpha: min(1, (m - 96) / 20) }); if (m % 6 === 0) J.parts.push({ x: e.x + rnd(-40, 40), y: y - rnd(0, 90), vx: rnd(-0.2, 0.2), vy: -0.8, t: 0, life: 44, c: m % 4 ? '#ffe6a4' : '#e8f0ff', g: -0.005, sz: 2 }); return;
+  }
+  if (e.horas != null) for (let i = 0; i < 12; i++) { // doze chamas em volta dela: uma acende a cada batida
+    const b = -PI / 2 + (i + 1) * PI / 6, px = x + cos(b) * 122, py = clamp(e.y, 120, GROUND) - 78 * sc + sin(b) * 112, on = i < e.horas; halo(px, py, on ? 26 : 12, on ? '#ffb04a' : '#5a5aa0', on ? 0.7 : 0.35); ctx.fillStyle = on ? '#ffe08a' : '#6a6ab0'; const h = on ? 9 + 2 * sin(t * 0.4 + i) : 5; ctx.beginPath(); ctx.moveTo(px, py - h); ctx.quadraticCurveTo(px + 6, py + 1, px, py + 5); ctx.quadraticCurveTo(px - 6, py + 1, px, py - h); ctx.fill(); }
+  corrente(x + (o.ox || 0) - sin(e.ang) * 149 * sc, e.y - cos(e.ang) * 149 * sc, e.ang);
+  halo(x - sin(e.ang) * 80 * sc, e.y - cos(e.ang) * 80 * sc, 128, e.pre ? SOM[e.pre - 1] : ['', '#ffd27c', '#8fd8ff', '#b8a0ff'][f], (e.pre ? 0.4 : 0.2) + 0.02 * e.som);
+  if (m) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = '#e8fbff'; for (let i = 0; i < 9; i++) { const b = i * 0.7 + m * 0.012, l = 60 + 180 * m / 96; ctx.globalAlpha = 0.16 * m / 96; ctx.beginPath(); ctx.moveTo(x, e.y - 80); ctx.lineTo(x + cos(b) * l, e.y - 80 + sin(b) * l); ctx.lineTo(x + cos(b + 0.12) * l, e.y - 80 + sin(b + 0.12) * l); ctx.fill(); } ctx.restore(); }
+  if (!e.dentro) corpoSino(e, o, o.alpha); if (e.state === 'down' && !e.dead && !e.dentro) estrelas(e, 170 * sc);
+}
+function frenteSino(e) {
+  if (e.dead) return; const cam = J.camX, t = e.anim; if (e.dentro) { corpoSino(e, e.o || {}, 0.62); halo(e.x - cam, GROUND - 40, 80, '#7dffb0', 0.25 + 0.1 * sin(t * 0.2)); estrelas(e, 170 * e.sc); }
+  if (e.mira) { // sombra da queda: vermelho na borda, verde no vão
+    const { x, k, trava } = e.mira, X = x - cam, el = (r, h) => { ctx.beginPath(); ctx.ellipse(X, GROUND + 1, r, h, 0, 0, 7); }; ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = '#05030c'; el(ABA * (0.5 + 0.5 * k), 11); ctx.fill(); ctx.globalAlpha = trava ? ((t >> 1) % 2 ? 1 : 0.5) : 0.85; ctx.strokeStyle = trava ? '#ff4a4a' : '#ffb04a'; ctx.lineWidth = 3; el(ABA, 12); ctx.stroke();
+    ctx.globalAlpha = 0.16 + 0.12 * k; ctx.fillStyle = trava ? '#ff4a4a' : '#ffb04a'; ctx.fillRect(R(X - ABA), 0, ABA - OCO, GROUND); ctx.fillRect(R(X + OCO), 0, ABA - OCO, GROUND); ctx.globalAlpha = 0.5; ctx.fillStyle = '#7dffb0'; el(OCO, 5); ctx.fill(); ctx.restore(); J.seta(X, GROUND - 76 + sin(t * 0.25) * 4, 2, 1, '#7dffb0', 2);
+  }
+  for (const s of e.sinetes) { if (s.t < 0) continue; const X = R(s.x - cam), q = e.st > 130 && s.v ? sin(t * 0.9) * 0.3 : sin(s.t * 0.08) * 0.1; if (s.v) { ctx.fillStyle = '#c8283c'; ctx.fillRect(X - 1, 0, 2, max(0, R(s.y - 16))); halo(X, s.y, 26, '#ff6a6a', e.st > 130 ? 0.6 : 0.3); } ctx.save(); ctx.translate(X, R(s.y - 16)); ctx.rotate(s.v ? q : s.rot); spr('b_sinete', 0, 34, { screen: 1, sc: 1.1, alpha: s.v ? 1 : 0.8 }); ctx.restore(); }
+  for (const o of e.ondas) for (const s of [-1, 1]) { // crista da onda, com a seta do que fazer
+    const X = o.x + s * o.r - cam; if (X < -30 || X > J.W + 30) continue; const a = min(1, (540 - o.r) / 120), y0 = o.alta ? GROUND - 132 : GROUND - 34, h = o.alta ? 66 : 36, c = SOM[o.alta]; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 3; i >= 0; i--) { const x = X - s * i * 6; ctx.globalAlpha = a * [1, 0.6, 0.35, 0.18][i]; ctx.fillStyle = i ? c : '#ffffff'; ctx.beginPath(); ctx.moveTo(x - s * 6, y0); ctx.quadraticCurveTo(x + s * 13, y0 + h * 0.5, x - s * 6, y0 + h); ctx.quadraticCurveTo(x + s * 3, y0 + h * 0.5, x - s * 6, y0); ctx.fill(); } ctx.restore(); if (!o.ja) J.seta(X, o.alta ? GROUND - 54 : GROUND - 48, o.alta ? 2 : 0, a, c, 1); }
+}
 // fx próprios (chamado por drawFx quando o efeito tem um destes campos)
 function efeito(f, k) {
   if (f.vidro) { const [d, st, i, cor] = f.vidro; figura(d, st, i, f.x - J.camX, f.y, { cor, face: f.flip ? -1 : 1, alpha: 0.4 * (1 - k) }); return true; }
   if (f.mao) { mao({ n: f.mao[0], l: f.mao[1], rot: f.mao[2], x: f.x, y: f.y }, J.camX, { alpha: 0.35 * (1 - k), tint: 'rgba(200,140,255,.7)', quieta: 1 }); return true; }
   if (f.gota) { const x = R(f.x - J.camX), y = R(f.y); halo(x, y, 20, '#8fc4ff', 0.5); ctx.fillStyle = '#6aa8f0'; ctx.beginPath(); ctx.moveTo(x, y - 16); ctx.quadraticCurveTo(x + 9, y + 2, x, y + 7); ctx.quadraticCurveTo(x - 9, y + 2, x, y - 16); ctx.fill(); ctx.fillStyle = '#e8f6ff'; ctx.fillRect(x - 3, y - 3, 2, 5); return true; }
+  if (f.som) { const x = R(f.x - J.camX), w = f.som * (1 - k * k * 0.7); ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const [m, c, a] of [[1, '#8a4a14', 0.6], [0.62, '#ffb84a', 0.6], [0.26, '#fff4c8', 1]]) { ctx.fillStyle = c; ctx.globalAlpha = a * (1 - k); ctx.fillRect(R(x - w * m / 2), 0, R(w * m), GROUND); } ctx.strokeStyle = '#fff4c8'; ctx.lineWidth = 2; for (let i = 0; i < 6; i++) { ctx.globalAlpha = 0.7 * (1 - k); ctx.beginPath(); ctx.ellipse(x, GROUND - ((i * 56 + k * 120) % 330), w * 0.6, 5, 0, 0, 7); ctx.stroke(); } ctx.restore(); return true; }
   return false;
 }
 return { efeito, figura, vidro, tonto, lava };

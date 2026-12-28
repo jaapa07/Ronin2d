@@ -158,4 +158,18 @@ window.RoninHistoria = {
       ['*', 'Nenhum rosto é igual ao outro. Omote diz que está escolhendo.'],
     ],
   },
+  98: { // Torre do Véu: só o topo tem conversa
+    chefe: [
+      ['sineira', 'Shhh. Faltam doze.'],
+      ['@', 'Doze o quê?'],
+      ['sineira', 'Batidas. Eu conto a noite desde que esta torre tinha um andar só. Se eu parar, ninguém sabe a hora de voltar.'],
+      ['@', 'Então para um pouco. A gente acorda sozinho.'],
+    ],
+    fim: [
+      ['sineira', 'Que silêncio bonito. Eu tinha esquecido como era.'],
+      ['@', 'Você estava aí dentro esse tempo todo?'],
+      ['sineira', 'Alguém precisava marcar a hora. Meu nome é Kane. Fazia tempo que ninguém perguntava.'],
+      ['@', 'Desce com a gente, Kane. Lá embaixo a noite passa sem contar.'],
+    ],
+  },
 };
